@@ -58,8 +58,6 @@ const FACH = (function(){
   /* ---------- Name des Fachs in Titel, Kopfzeile und Footer ---------- */
   if(id !== 'mathe'){
     document.title = document.title.replace('Regelheft Mathematik', 'Regelheft ' + name);
-    document.querySelectorAll('.brand h1 span').forEach(s => { s.textContent = ' ' + name; });
-    if(typeof FOOTER !== 'undefined' && FOOTER.brand) FOOTER.brand[1] = name;
   }
 
   /* ---------- Umschalter ---------- */

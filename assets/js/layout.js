@@ -74,6 +74,7 @@
         + '<div class="acct-menu" id="acctMenu" role="menu"><div class="am-head"><span class="u-av">' + ini + '</span><div class="am-head-tx"><b>' + esc(user.username) + '</b>' + planBadge + '</div></div>'
         + (user.admin ? '<a href="dashboard.html" role="menuitem">' + icon('dashboard', 18) + 'Dashboard</a>' : '')
         + '<a href="kurse.html" role="menuitem">' + icon('layers', 18) + 'Meine Kurse</a>'
+        + (RH.cfg().features.glossary !== false ? '<a href="glossar.html" role="menuitem">' + icon('book', 18) + 'Glossar</a>' : '')
         + '<a href="konto.html" role="menuitem">' + icon('user', 18) + 'Mein Konto</a>'
         + (bill && !user.admin && !user.pro ? '<a href="pro.html" role="menuitem" class="am-pro">' + icon('crown', 18, true) + (user.plus ? 'Auf Pro wechseln' : (RH.cfg().billing.plusAvailable ? 'Plus oder Pro holen' : 'Pro holen')) + '</a>' : '')
         + '<button type="button" class="am-it am-out" id="acctLogout" role="menuitem">' + icon('logout', 18) + 'Abmelden</button></div>';
@@ -123,7 +124,7 @@
     const social = FOOTER.social.map(s => ({...s, href: fill(s.href)})).filter(s => usable(s.href) && ICONS[s.icon]);
     const f = RH.cfg().features;
     const links = FOOTER.links.map(l => ({...l, href: fill(l.href), label: fill(l.label)})).filter(l => usable(l.href) && l.label
-      && !(l.href === 'ki.html' && f.ai === false) && !(l.href === 'kurse.html' && f.practice === false)
+      && !(l.href === 'ki.html' && f.ai === false) && !(l.href === 'kurse.html' && f.practice === false) && !(l.href === 'glossar.html' && f.glossary === false) && !(l.href === 'einreichen.html' && RH.cfg().submit === false)
       && !(l.billing && !RH.cfg().billing.enabled));
     const link = l => {
       const x = ext(l.href) ? ' target="_blank" rel="noopener noreferrer"' : '';
@@ -132,7 +133,7 @@
     };
     el.className = 'sf';
     el.innerHTML = '<div class="sf-inner">'
-      + '<div class="sf-top"><a class="sf-brand-name" href="index.html">' + esc(FOOTER.brand[0]) + '<span>' + esc(FOOTER.brand[1]) + '</span></a>'
+      + '<div class="sf-top"><a class="sf-brand-name" href="index.html">' + esc(FOOTER.brand[0]) + (FOOTER.brand[1] ? '<span>' + esc(FOOTER.brand[1]) + '</span>' : '') + '</a>'
       + '<div class="sf-tools">'
       + (social.length ? '<div class="sf-social">' + social.map(s => '<a href="' + esc(s.href) + '"' + (ext(s.href) ? ' target="_blank" rel="noopener noreferrer"' : '') + ' aria-label="' + esc(s.label) + '" title="' + esc(s.label) + '">' + ICONS[s.icon] + '</a>').join('') + '</div>' : '')
       + '</div></div>'

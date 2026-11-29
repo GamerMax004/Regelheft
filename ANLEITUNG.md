@@ -1,3 +1,26 @@
+# Änderungen 28. Nov 2026
+
+Alle Dateien aus dem Ordner über deine Dateien kopieren (aufgebaut auf deinem Stand mit bewegung.css/js), `worker.js` in Cloudflare einspielen (die Tabelle `glossary` legt der Worker selbst an).
+
+## Layout
+- Kopfzeile und Fußleiste sitzen ganz außen (links Marke, rechts Konto/Icons), nicht mehr zentriert.
+- „Mathematik“ neben „Regelheft“ ist überall weg (Kopfzeile und Footer). Das Fach wählst du über die Pille mit Pfeil.
+- Scrollbalken sind überall ausgeblendet (Scrollen und Wischen gehen weiter).
+- Alle Regel-Karten haben dieselbe Farbe. Der farbige Streifen ist weg, das Themen-Etikett in der Liste ist eine ruhige graue Pille.
+- Kachelansicht: ohne Etikett und ohne Streifen, Gruppenüberschriften ohne Farbpunkt.
+- Plus-Knopf links in der Filterleiste: Regel hinzufügen bzw. einreichen (`einreichen.html`).
+
+## Bewegung und Abstände
+- Neue Datei `assets/css/rh2.css` (lädt vor bewegung.css, Schalter, Tab-Leisten und Fach-Pille bleiben bei dir): echte Feder-Physik (`--spring`) für Antippen, Karten, Dialoge, Menüs, Schalter, Seiten-Einblendung; mehr Luft bei Karten, Kursen, Einreichen, Konto, Dashboard.
+
+## Glossar (neu)
+- `glossar.html`, `assets/js/glossar.js`, `assets/css/glossar.css`, KaTeX lokal unter `assets/js/vendor/katex/` (mit mhchem für Chemie).
+- Suche, Filter (Fach, Thema, Favoriten), Sortierung, A–Z-Leiste. Pro Konto gespeichert (Worker: `/api/glossar…`).
+- Editor: Überschriften, Fett/Kursiv/Unterstrichen/Durchgestrichen, Hoch-/Tiefgestellt, Textfarbe, Markieren, Listen, Ein-/Ausrücken, Ausrichtung, Zitat, Code, Linie, Link, Tabelle, Bilder (werden verkleinert), Formeln in LaTeX mit Vorschau.
+- Dashboard → Einstellungen: Schalter „Glossar“ und Limit „Höchstzahl Glossar-Einträge“. Link im Footer und im Konto-Menü.
+
+---
+
 # Änderungen (Stand: dein neuer Upload)
 
 Alle Dateien aus diesem Ordner mit gleichem Pfad über deine Dateien kopieren. Nicht enthaltene Dateien bleiben unverändert. `worker.js` danach im Cloudflare-Worker einspielen. Die neuen Tabellen legt der Worker beim ersten Start selbst an.

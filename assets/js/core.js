@@ -14,7 +14,7 @@ const RH = (function(){
     maintenance: {enabled:false, message:''},
     announcement: {enabled:false, text:'', type:'info', link:'', linkText:''},
     news: NEWS,
-    features: {ai:true, registration:true, favorites:true, recent:true, notes:true, practice:true, share:true, darkmode:true, stats:true},
+    features: {ai:true, registration:true, favorites:true, recent:true, notes:true, practice:true, share:true, darkmode:true, stats:true, glossary:true},
     social: {discord:SOCIAL.discord, instagram:SOCIAL.instagram},
     billing: {enabled:false, proFeatures:{practice:true, notes:true}, freeTokens:60, plusTokens:600, proTokens:3000, costs:{ai:4, aiImage:8, kurs:40, karten:10, tts:8}, plusFeatures:{practice:false, notes:true}, plusAvailable:false, yearly:true, kleinunternehmer:true, note:''},
     auth: {requireEmail:false, verifyActive:false, mailActive:false, google:false},

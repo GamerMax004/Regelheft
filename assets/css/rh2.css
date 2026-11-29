@@ -1,0 +1,136 @@
+/* ============================================================
+   rh2.css (28. Nov 2026) – wird ZULETZT geladen und überschreibt ältere Regeln.
+   • Kopf- und Fußleiste sitzen ganz außen (nicht zentriert)
+   • keine sichtbaren Scrollbalken
+   • alle Karten gleichfarbig, ohne Streifen und Themen-Etikett in der Kachelansicht
+   • Federn (echte Physik) für Antippen, Dialoge, Schalter, Karten
+   • mehr Luft auf allen Seiten
+   • Bausteine für Glossar-Verlinkung, Plus-Knopf, Fach-Pille
+   ============================================================ */
+:root{
+  --spring: cubic-bezier(.34,1.35,.55,1);
+  --spring-soft: cubic-bezier(.25,1.15,.5,1);
+  --ease-out: cubic-bezier(.2,.9,.25,1);
+}
+@supports (transition-timing-function: linear(0, 1)){
+  :root{ --spring: linear(0, 0.02, 0.0722, 0.1465, 0.2343, 0.329, 0.4251, 0.5186, 0.6066, 0.6872, 0.7591, 0.8219, 0.8755, 0.9202, 0.9565, 0.9853, 1.0072, 1.0233, 1.0344, 1.0414, 1.045, 1.046, 1.045, 1.0425, 1.039, 1.035, 1.0306, 1.0262, 1.0219, 1.0179, 1.0142, 1.0109, 1.008, 1.0056, 1); --spring-soft: linear(0, 0.0127, 0.0459, 0.0937, 0.1513, 0.2146, 0.2808, 0.3474, 0.4129, 0.4758, 0.5353, 0.5909, 0.6422, 0.6891, 0.7315, 0.7696, 0.8036, 0.8336, 0.86, 0.8831, 0.9031, 0.9203, 0.9351, 0.9477, 0.9583, 0.9672, 0.9747, 0.9808, 0.9859, 0.99, 0.9933, 0.9959, 0.998, 0.9996, 1); }
+}
+
+/* ---------- 1. Keine Scrollbalken (Wischen und Scrollen gehen weiter) ---------- */
+*{ scrollbar-width:none; -ms-overflow-style:none; }
+*::-webkit-scrollbar{ display:none; width:0; height:0; }
+
+/* ---------- 2. Kopf- und Fußleiste ganz außen ---------- */
+.top{ padding-left:max(20px, env(safe-area-inset-left)); padding-right:max(20px, env(safe-area-inset-right)); }
+.toprow, .top--scroll .toprow{ max-width:none; margin:0; gap:16px; }
+.sf-inner{ max-width:none; margin:0; padding-left:max(20px, env(safe-area-inset-left)); padding-right:max(20px, env(safe-area-inset-right)); }
+.brand h1 span, .sf-brand-name span:empty{ display:none; }
+.toprow > [data-account]{ margin-left:auto; }
+@media (max-width:420px){ .top{ padding-left:16px; padding-right:12px; } }
+
+/* ---------- 3. Karten: eine Farbe für alles, nur Aufbau unterscheidet ---------- */
+html:not([data-heft="on"]) .rule-card[data-c]{ border-left:1px solid var(--border); }
+html:not([data-heft="on"]) .rule-card[data-c] .cat-pill,
+html:not([data-heft="on"]) .rule-card .cat-pill{
+  display:inline-flex; align-items:center; height:26px; padding:0 12px; border-radius:999px;
+  background:var(--bg-soft); color:var(--ink-soft); font-size:.75rem; font-weight:600; letter-spacing:.01em; text-transform:none;
+  max-width:calc(100% - 56px); overflow:hidden; text-overflow:ellipsis; white-space:nowrap;
+  box-shadow:inset 0 0 0 1px var(--border);
+}
+html:not([data-heft="on"]) .rule-card{ padding:18px 20px; border-radius:18px; }
+html:not([data-heft="on"]) .rule-card .row-top{ margin-bottom:12px; min-height:26px; }
+html:not([data-heft="on"]) .rule-card h3{ margin:0 0 8px; line-height:1.3; }
+html:not([data-heft="on"]) .list{ gap:14px; padding-top:10px; }
+html:not([data-heft="on"]) .list.is-tiles{ padding:10px max(20px, env(safe-area-inset-left)) 56px; max-width:none; }
+
+/* Kacheln: ohne Etikett, ohne Streifen, ohne Farbe */
+.tile-group{ margin:6px 0 36px; }
+.tile-head{ margin:0 0 16px; padding:0 2px; }
+.tile-head::before{ display:none; }
+.tile-head em{ color:var(--ink-soft); background:var(--bg-soft); box-shadow:inset 0 0 0 1px var(--border); padding:3px 11px; }
+.tile-grid{ gap:16px; grid-template-columns:repeat(auto-fill, minmax(230px, 1fr)); }
+@media (max-width:640px){ .tile-grid{ gap:12px; grid-template-columns:repeat(2, minmax(0,1fr)); } }
+.rule-card.rule-tile{
+  position:relative; min-height:132px; padding:18px 18px 18px; background:var(--surface);
+  border:1px solid var(--border); border-radius:20px; box-shadow:none;
+}
+.rule-card.rule-tile:hover{ border-color:var(--ink-soft); box-shadow:0 12px 28px rgba(0,0,0,.10); transform:translateY(-3px); }
+.rule-tile .cat-pill{ display:none !important; }
+.rule-tile .row-top{ position:absolute; top:10px; right:10px; margin:0 !important; min-height:0 !important; z-index:1; }
+.rule-tile h3{ padding-right:36px; margin:0 0 8px; font-size:1rem; line-height:1.28; }
+.rule-tile p{ line-height:1.45; }
+
+/* ---------- 4. Federn überall ---------- */
+.rule-card, .chip, .u-btn, .ai-btn, .p-btn, .fav-star, .icon-btn, button.u-row, .sq-btn, .layout-btn, .filter-btn, .add-btn,
+.pc-b, .pc-play, .pc-rec, .k-opt, .k-card, .k-node, .pc-item, .e-item, .set-card, .u-card, .gl-card, .gl-chip, .gl-btn, .gl-tb button{
+  transition: transform .55s var(--spring), background-color .2s ease, border-color .2s ease, box-shadow .35s ease, color .2s ease, filter .2s ease, opacity .2s ease;
+  -webkit-tap-highlight-color:transparent;
+}
+.rule-card:active, .chip:active, .u-btn:active, .ai-btn:active, .p-btn:active, .icon-btn:active, .sq-btn:active, .layout-btn:active, .filter-btn:active,
+.add-btn:active, .pc-b:active, .pc-play:active, .pc-rec:active, .k-opt:active, .k-card:active, .k-node:active, .pc-item:active, .gl-card:active, .gl-btn:active, .gl-chip:active{
+  transform:scale(.965); transition-duration:.12s, .2s, .2s, .35s, .2s, .2s, .2s;
+}
+.fav-star:active{ transform:scale(.8); transition-duration:.1s; }
+.fav-star.on{ animation:rhPop .6s var(--spring); }
+@keyframes rhPop{ from{ transform:scale(.6); } to{ transform:scale(1); } }
+@keyframes rhIn{ from{ opacity:0; transform:translateY(16px) scale(.985); } to{ opacity:1; transform:none; } }
+@keyframes rhFade{ from{ opacity:0; } to{ opacity:1; } }
+@keyframes rhSheet{ from{ opacity:0; transform:translateY(40px) scale(.97); } to{ opacity:1; transform:none; } }
+.rule-card{ animation:none; }
+.rule-card.anim{ animation:rhIn .7s var(--spring) backwards; }
+
+.dlg-back{ animation:rhFade .25s ease; }
+.dlg{ animation:rhSheet .6s var(--spring); }
+.filter-panel:not([hidden]){ animation:rhSheet .55s var(--spring); }
+.news-overlay .news-card{ animation:rhSheet .6s var(--spring); }
+
+@media (prefers-reduced-motion:reduce){
+  .rule-card.anim, .dlg, .dlg-back, .filter-panel, .news-card, .fav-star.on{ animation:none !important; }
+  *{ transition-duration:.01ms !important; }
+}
+
+/* ---------- 5. Mehr Luft (Kurse, Einreichen, Konto, Dashboard) ---------- */
+.page{ padding:34px max(24px, env(safe-area-inset-left)) 48px; }
+.page-title{ margin:4px 0 10px; }
+.page-lead{ margin:0 0 26px; line-height:1.6; }
+.u-card, .set-card{ padding:22px; margin:0 0 18px; border-radius:20px; }
+.u-card-h{ margin:0 0 16px; }
+.set-wrap{ gap:22px; }
+.u-head{ margin:0 0 22px; }
+.u-tabs{ margin:0 0 24px; }
+.u-row{ padding:14px 6px; }
+.u-sec{ margin:26px 0 12px; padding-top:18px; }
+.e-form{ gap:22px; margin-top:18px; }
+.e-field{ gap:9px; }
+.e-field input, .e-field select, .e-field textarea{ padding:14px 16px; border-radius:14px; }
+.e-row{ gap:16px; }
+.e-item{ padding:18px 20px; margin-bottom:14px; border-radius:18px; }
+.e-mine{ margin-top:40px; }
+.pc-tabs{ margin:24px 0 14px; gap:6px; padding:5px; }
+.pc-lead{ margin-top:20px; }
+.pc-list{ gap:12px; }
+.pc-item{ padding:16px 18px; min-height:68px; border-radius:18px; }
+.pc-player{ padding:26px; margin-top:14px; border-radius:24px; }
+.pc-head{ gap:18px; }
+.pc-seg{ margin:22px 0 18px; }
+.pc-row{ gap:12px; }
+.pc-script{ margin-top:22px; }
+.pc-cards{ margin-top:22px; }
+.k-opts{ gap:14px; }
+.k-l-top{ padding:22px 24px; gap:18px; }
+.k-l-body{ padding:10px 24px 34px; }
+.k-card, .k-c{ padding-top:18px; padding-bottom:18px; }
+.filterbar{ gap:10px; padding-top:6px; padding-bottom:10px; }
+.searchbar{ padding-top:12px; padding-bottom:12px; gap:10px; }
+
+/* ---------- 6. Plus-Knopf (Regel hinzufügen / einreichen) links in der Filterleiste ---------- */
+.add-btn{ flex:none; display:inline-flex; align-items:center; justify-content:center; width:44px; height:44px; margin-left:max(20px, env(safe-area-inset-left)); border-radius:999px;
+  border:1.5px solid var(--border); background:var(--surface); color:var(--ink); text-decoration:none; }
+.add-btn:hover{ border-color:var(--ink-soft); background:var(--bg-soft); }
+.add-btn[hidden]{ display:none; }
+.add-btn:focus-visible, 
+.filterbar .chips{ padding-left:12px; }
+.filterbar .result-count{ margin-left:auto; }
+.filterbar > .filter-btn{ margin-right:max(20px, env(safe-area-inset-right)); }
+html[data-heft="on"] .add-btn{ display:none; }
+

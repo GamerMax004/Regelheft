@@ -713,6 +713,7 @@ if(typeof RH !== 'undefined' && RH.ready){
   RH.ready.then(async () => {
     const off = RH.cfg && RH.cfg().submit === false;
     const hint = document.getElementById('submitHint'); if(hint && off) hint.style.display = 'none';
+    const addB = document.getElementById('addBtn'); if(addB) addB.hidden = !!off;
     if(off || !window.prepRules) return;
     try{
       const fid = (typeof FACH !== 'undefined' && FACH.id) || 'mathe';

@@ -5,7 +5,7 @@
    Ein Eintrag mit leerem Ziel wird automatisch ausgeblendet.
    ============================================================ */
 const FOOTER = {
-  brand: ["Regelheft", "Mathematik"],          // Markenname, zweiteilig (zweiter Teil farbig)
+  brand: ["Regelheft", ""],                    // Markenname (zweiter Teil optional, farbig)
 
   // Runde Icon-Buttons rechts. Erlaubte Symbole: instagram, discord, mail
   social: [
@@ -18,6 +18,7 @@ const FOOTER = {
   links: [
     { label: "Impressum",        href: "impressum.html" },
     { label: "Datenschutz",      href: "datenschutz.html" },
+    { label: "Glossar",          href: "glossar.html" },
     { label: "Eintrag einreichen", href: "einreichen.html" },
     { label: "Adventskalender",  href: "advent.html" },
     // Nur sichtbar, wenn die Bezahlung im Dashboard eingeschaltet ist (rechtlich nötig):

@@ -78,7 +78,7 @@
 
   /* ---------- Nutzer: suchen, filtern, im Detail verwalten ---------- */
   const UFILTERS = [['all', 'Alle'], ['pro', 'Pro'], ['plus', 'Plus'], ['free', 'Gratis'], ['banned', 'Gesperrt'], ['unverified', 'E-Mail offen'], ['staff', 'Team']];
-  const UFEAT = {ai: 'KI-Aufgabenhilfe', favorites: 'Merkliste', recent: 'Zuletzt geöffnet', notes: 'Notizen', practice: 'Meine Kurse'};
+  const UFEAT = {ai: 'KI-Aufgabenhilfe', favorites: 'Merkliste', recent: 'Zuletzt geöffnet', notes: 'Notizen', practice: 'Meine Kurse', glossary: 'Glossar'};
   let uOpen = null, uPlan = 'pro', uDays = 30, uQ = '', uF = 'all', uTimer = 0, uMail = false;
   const fact = (k, v) => '<div class="u-fact"><span>' + esc(k) + '</span><b>' + v + '</b></div>';
   const TN = {pro: 'Pro', plus: 'Plus', free: 'Gratis'};
@@ -270,7 +270,7 @@
   /* ---------- Einstellungen (nur Besitzer) ---------- */
   const FEATURE_LABELS = {
     ai: 'KI-Aufgabenhilfe', registration: 'Registrierung', favorites: 'Merkliste', recent: 'Zuletzt geöffnet', notes: 'Notizen',
-    practice: 'Meine Kurse', share: 'Regeln als Bild teilen', darkmode: 'Dunkelmodus', stats: 'Statistik'
+    practice: 'Meine Kurse', glossary: 'Glossar', share: 'Regeln als Bild teilen', darkmode: 'Dunkelmodus', stats: 'Statistik'
   };
   const PROV_LABELS = {scher: 'ScherAI', gemini: 'Gemini', groq: 'Groq'};
   const NOTIFY_LABELS = {ban: 'Konto gesperrt', unban: 'Sperre aufgehoben (Freischaltung)', deleted: 'Konto gelöscht'};
@@ -321,7 +321,7 @@
           '<div class="u-sub" style="margin-bottom:6px">Diese Angaben erscheinen im Impressum, in der Datenschutzerklärung, AGB, Widerruf und im Footer. Leer lassen = Standard aus config.js.</div>'
         + fld('ct_email', 'E-Mail-Adresse', S.contact.email, RH.defaults.email || 'name@beispiel.de', 'email') + fld('ct_phone', 'Telefonnummer', S.contact.phone, RH.defaults.phone || '+49 …', 'tel'))
       + acc('Limits pro Konto', 'sliders',
-          fld('lm_courses', 'Höchstzahl gespeicherter Kurse', S.limits.courses, '60', 'number') + fld('lm_notes', 'Höchstzahl Notizen', S.limits.notes, '300', 'number'))
+          fld('lm_courses', 'Höchstzahl gespeicherter Kurse', S.limits.courses, '60', 'number') + fld('lm_notes', 'Höchstzahl Notizen', S.limits.notes, '300', 'number') + fld('lm_gloss', 'Höchstzahl Glossar-Einträge', S.limits.glossary || 200, '200', 'number'))
       + acc('E-Mail-Benachrichtigungen', 'mail',
           '<div class="u-sub" style="margin-bottom:6px">' + (SYS.mail && SYS.mail.ready ? 'Automatische Mails gibt es nur bei diesen drei Ereignissen und nur an bestätigte Adressen.' : 'Der E-Mail-Versand ist noch nicht eingerichtet, es werden keine Mails verschickt.') + '</div>'
         + Object.keys(NOTIFY_LABELS).map(k => sw('nt_' + k, S.notify[k] !== false, NOTIFY_LABELS[k])).join(''))
@@ -378,7 +378,7 @@
         billing: {enabled: c('bl_on'), proFeatures: {practice: c('bl_prac'), notes: c('bl_note')}, freeTokens: +g('bl_free') || 0, plusTokens: +g('bl_plus_tok') || 0, proTokens: +g('bl_pro_tok') || 0, costs: {ai: +g('bl_c_ai') || 0, aiImage: +g('bl_c_img') || 0, kurs: +g('bl_c_kurs') || 0, karten: +g('bl_c_karten') || 0, tts: +g('bl_c_tts') || 0}, plusFeatures: {practice: c('bl_plus_prac'), notes: c('bl_plus_note')}, yearly: c('bl_year'), kleinunternehmer: c('bl_ku'), promo: c('bl_promo'), note: g('bl_note_t')},
         auth: {requireEmail: c('au_mail'), requireVerified: c('au_ver'), google: c('au_g')}, advent: {enabled: c('adv_on')}, submit: {enabled: c('sub_on')},
         contact: {email: $('ct_email').value.trim(), phone: $('ct_phone').value.trim()},
-        limits: {courses: +$('lm_courses').value || 60, notes: +$('lm_notes').value || 300},
+        limits: {courses: +$('lm_courses').value || 60, notes: +$('lm_notes').value || 300, glossary: +$('lm_gloss').value || 200},
         notify: Object.fromEntries(Object.keys(NOTIFY_LABELS).map(k => [k, c('nt_' + k)]))
       };
       const m = $('setMsg'); m.className = 'u-msg'; m.textContent = 'Speichert …'; $('setSave').disabled = true;
