@@ -28,7 +28,7 @@
   const loading = () => { $('dashBody').innerHTML = '<div class="u-skel" role="status" aria-label="Lädt"><i></i><i></i><i></i></div>'; };
 
   /* ---------- Tabs ---------- */
-  const TABS = [['ov', 'chart', 'Übersicht'], ['users', 'users', 'Nutzer'], ['chats', 'chat', 'Chats'], ['subs', 'file-text', 'Einreichungen'], ['team', 'shield', 'Team', 1], ['set', 'sliders', 'Einstellungen', 1]];
+  const TABS = [['ov', 'chart', 'Übersicht'], ['users', 'users', 'Nutzer'], ['chats', 'chat', 'Chats', 1], ['subs', 'file-text', 'Einreichungen'], ['team', 'shield', 'Team', 1], ['set', 'sliders', 'Einstellungen', 1]];
   function placeInd(animate){
     const bar = $('dashTabs'), on = bar.querySelector('[aria-selected="true"]'), ind = bar.querySelector('.u-ind'); if(!on || !ind) return;
     if(!animate) ind.style.transition = 'none';
@@ -39,7 +39,7 @@
   function renderTabs(){
     const bar = $('dashTabs');
     if(!bar.querySelector('.u-tab')){
-      bar.innerHTML = '<span class="u-ind" aria-hidden="true"></span>' + TABS.filter(t => !t[3] || isOwner).map(t => '<button type="button" class="u-tab" role="tab" data-t="' + t[0] + '" aria-selected="false">' + ic(t[1]) + '<span>' + t[2] + '</span></button>').join('');
+      bar.innerHTML = '<span class="u-ind" aria-hidden="true"></span>' + TABS.filter(t => !t[3] || isOwner).map(t => '<button type="button" class="u-tab" role="tab" title="' + t[2] + '" aria-label="' + t[2] + '" data-t="' + t[0] + '" aria-selected="false">' + ic(t[1]) + '<span>' + t[2] + '</span></button>').join('');
       window.addEventListener('resize', () => placeInd(false));
     }
     bar.querySelectorAll('.u-tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab ? 'true' : 'false'));
@@ -58,7 +58,7 @@
     try{
       const j = await RH.api('/api/admin/overview');
       $('dashBody').innerHTML = '<div class="u-stats">'
-        + [[j.users, 'Nutzer'], [j.pro || 0, 'Plus/Pro aktiv'], [j.chats, 'Chats'], [j.searches, 'Suchen']].map(s => '<div class="u-stat"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>').join('') + '</div>'
+        + [[j.users, 'Nutzer'], [j.pro || 0, 'Plus/Pro aktiv'], ...(j.chats == null ? [] : [[j.chats, 'Chats']]), [j.searches, 'Suchen']].map(s => '<div class="u-stat"><b>' + s[0] + '</b><span>' + s[1] + '</span></div>').join('') + '</div>'
         + acc('Häufigste Suchen', 'search', bars(j.topSearches, r => r.value), true)
         + acc('Meistgeöffnete Regeln', 'book', bars(j.topRules, r => ruleTitle(r.value)))
         + acc('Neueste Nutzer', 'user', j.newUsers.map(u => '<div class="u-bar"><span>' + esc(u.username) + '</span><span>' + D(u.created_at) + '</span></div>').join('') || '<div class="u-empty">Noch keine Nutzer.</div>');
@@ -84,7 +84,7 @@
   const TN = {pro: 'Pro', plus: 'Plus', free: 'Gratis'};
   function userRow(u){
     const open = uOpen === u.username;
-    const sub = (u.grant && u.until ? 'Geschenk bis ' + D(u.until) : (u.email || 'Seit ' + D(u.created_at))) + (u.last_login ? ' · zuletzt ' + T(u.last_login) : '');
+    const sub = (u.grant && u.until ? 'Geschenk bis ' + D(u.until) : (u.email || 'Seit ' + D(u.created_at)));
     let h = '<div class="u-item"><button type="button" class="u-row" data-u="' + esc(u.username) + '" aria-expanded="' + open + '"><span class="u-av ' + u.tier + '">' + esc(u.username.charAt(0).toUpperCase()) + '</span>'
       + '<span class="u-row-tx"><b>' + esc(u.username) + '</b><small>' + esc(sub) + '</small></span>' + (u.banned ? '<span class="u-badge bad">Gesperrt</span>' : '') + (u.email && !u.verified ? '<span class="u-badge warn">E-Mail offen</span>' : '')
       + (u.owner ? '<span class="u-badge ok">Besitzer</span>' : u.staff ? '<span class="u-badge ok">Team</span>' : '') + tier(u) + '</button>';
@@ -95,8 +95,8 @@
     const f = d.flags, locked = d.owner;
     const tierTx = TN[d.tier] + (d.grant ? ' (Geschenk bis ' + D(d.until) + ')' : d.hasSub ? ' (Abo' + (d.cancelAtEnd ? ', gekündigt zum ' + D(d.until) : '') + ')' : '');
     let h = '<div class="u-facts">'
-      + fact('E-Mail', d.email ? esc(d.email) + (d.verified ? ' ✓' : ' (nicht bestätigt)') : 'keine') + fact('Registriert', d.created_at ? D(d.created_at) : '–') + fact('Zuletzt angemeldet', d.last_login ? T(d.last_login) : '–')
-      + fact('Tarif', esc(tierTx)) + fact('Aktive Geräte', d.sessions) + fact('Chats', d.chats) + fact('Kurse im Konto', d.kurse) + fact('KI-Chats heute', d.aiToday) + (d.google ? fact('Anmeldung', 'Google') : '') + '</div>';
+      + fact('E-Mail', d.email ? esc(d.email) + (d.verified ? ' ✓' : ' (nicht bestätigt)') : 'keine') + fact('Registriert', d.created_at ? D(d.created_at) : '–')
+      + fact('Tarif', esc(tierTx)) + (isOwner ? fact('Aktive Geräte', d.sessions) + fact('Chats', d.chats) : '') + fact('Kurse im Konto', d.kurse) + fact('KI-Chats heute', d.aiToday) + '</div>';
     if(locked) return h + '<div class="u-sub">Der Besitzer kann hier nicht verwaltet werden.</div>';
     h += '<div class="u-sec">Tarif schenken</div><div class="u-seg2"><button type="button" class="u-btn ghost sm" data-plan="pro" aria-pressed="' + (uPlan === 'pro') + '">' + ic('crown', 16) + 'Pro</button><button type="button" class="u-btn ghost sm" data-plan="plus" aria-pressed="' + (uPlan === 'plus') + '">Plus</button></div>'
       + '<div class="u-chips" style="margin-bottom:12px">' + [7, 30, 90, 365].map(x => '<button type="button" class="u-chip" data-days="' + x + '" aria-pressed="' + (uDays === x) + '">' + (x === 365 ? '1 Jahr' : x + ' Tage') + '</button>').join('') + '</div>'
@@ -108,15 +108,15 @@
       + fld('uf_reason', 'Grund (sieht der Nutzer)', f.banReason, 'z. B. Missbrauch der KI')
       + sw('uf_notify', d.notifyActive, 'Nutzer per E-Mail informieren', d.notifyActive ? 'bei Sperre und Freischaltung' : 'keine bestätigte E-Mail oder Versand nicht eingerichtet')
       + '<div class="u-actions" style="margin-top:6px">' + (f.banned ? '<button type="button" class="u-btn" data-act="unban">Sperre aufheben</button>' : '<button type="button" class="u-btn danger" data-act="ban">Konto sperren</button>') + '</div>'
-      + '<div class="u-sec">Notiz (nur für dich und das Team)</div>' + area('uf_note', '', f.note, 'z. B. Lehrerin, Testkonto …', 2)
+      + '<div class="u-sec">Interne Notiz (nur Betrieb – keine sensiblen Daten wie Gesundheit, Noten oder Namen Dritter)</div>' + area('uf_note', '', f.note, 'z. B. Lehrerin, Testkonto …', 2)
       + '<div class="u-actions" style="margin-top:10px"><button type="button" class="u-btn" data-act="save">Speichern</button></div>'
       + '<div class="u-sec">Aktionen</div><div class="u-actions">'
-      + '<button type="button" class="u-btn ghost" data-act="mail">' + ic('mail', 18) + 'E-Mail senden</button><button type="button" class="u-btn ghost" data-act="logout">Überall abmelden</button>'
+      + (isOwner ? '<button type="button" class="u-btn ghost" data-act="mail">' + ic('mail', 18) + 'E-Mail senden</button>' : '') + '<button type="button" class="u-btn ghost" data-act="logout">Überall abmelden</button>'
       + (d.canDelete ? '<button type="button" class="u-btn danger" data-act="del">Konto löschen</button>' : '') + '</div>';
     if(uMail) h += '<div style="margin-top:10px">' + fld('um_sub', 'Betreff', '', 'Betreff') + area('um_txt', 'Nachricht', '', 'Hallo-Zeile und Gruß ergänzt das System.', 4) + '<div class="u-actions"><button type="button" class="u-btn" data-act="sendmail">Senden</button></div></div>';
-    h += '<div style="margin-top:10px">' + fld('um_addr', 'E-Mail-Adresse setzen und als bestätigt markieren', d.email || '', 'name@beispiel.de', 'email') + '<div class="u-actions"><button type="button" class="u-btn ghost" data-act="setmail">Adresse speichern</button></div></div>'
-      + (d.staff ? '' : '<div style="margin-top:10px">' + fld('um_name', 'Benutzernamen ändern', d.username, 'neuer Name') + '<div class="u-actions"><button type="button" class="u-btn ghost" data-act="rename">Namen ändern</button></div></div>')
-      + '<div style="margin-top:10px">' + fld('um_pw', 'Neues Passwort setzen (meldet überall ab)', '', 'mindestens 8 Zeichen', 'password') + '<div class="u-actions"><button type="button" class="u-btn ghost" data-act="setpw">Passwort setzen</button></div></div>'
+    if(isOwner) h += '<div style="margin-top:10px">' + fld('um_addr', 'E-Mail-Adresse setzen und als bestätigt markieren', d.email || '', 'name@beispiel.de', 'email') + '<div class="u-actions"><button type="button" class="u-btn ghost" data-act="setmail">Adresse speichern</button></div></div>'
+      + (d.staff || !isOwner ? '' : '<div style="margin-top:10px">' + fld('um_name', 'Benutzernamen ändern', d.username, 'neuer Name') + '<div class="u-actions"><button type="button" class="u-btn ghost" data-act="rename">Namen ändern</button></div></div>')
+      + (!isOwner ? '' : '<div style="margin-top:10px">' + fld('um_pw', 'Neues Passwort setzen (meldet überall ab)', '', 'mindestens 8 Zeichen', 'password') + '<div class="u-actions"><button type="button" class="u-btn ghost" data-act="setpw">Passwort setzen</button></div></div>')
       + '<div class="u-msg" id="uMsg" role="status"></div>';
     return h;
   }
@@ -305,9 +305,9 @@
         + '<div style="height:10px"></div>' + fld('bl_free', 'Gratis: Start-Token (einmalig, wird nicht aufgefüllt)', S.billing.freeTokens, '60', 'number') + fld('bl_plus_tok', 'Plus: Token pro Monat', S.billing.plusTokens, '600', 'number') + fld('bl_pro_tok', 'Pro: Token pro Monat', S.billing.proTokens, '3000', 'number') + '<div style="height:10px"></div>' + fld('bl_c_ai', 'Kosten: KI-Nachricht (Token)', S.billing.costs.ai, '4', 'number') + fld('bl_c_img', 'Kosten: KI-Nachricht mit Foto (Token)', S.billing.costs.aiImage, '8', 'number') + fld('bl_c_kurs', 'Kosten: Kurs erstellen (Token)', S.billing.costs.kurs, '40', 'number') + fld('bl_c_karten', 'Kosten: Karteikarten erstellen (Token)', S.billing.costs.karten, '10', 'number') + fld('bl_c_tts', 'Kosten: Podcast-Stimme (Token)', S.billing.costs.tts, '8', 'number') + '<div style="height:10px"></div>' + sw('adv_on', !S.advent || S.advent.enabled !== false, 'Adventskalender mit Gewinnen aktiv') + sw('sub_on', !S.submit || S.submit.enabled !== false, 'Einträge einreichen aktiv')
         + area('bl_note_t', 'Hinweis auf der Pro-Seite', S.billing.note, '', 2))
       + acc('Anmeldung', 'user',
-          '<div class="u-tech">' + tick(SYS.mail && SYS.mail.ready, 'E-Mail-Versand' + (SYS.mail && SYS.mail.provider ? ' (' + SYS.mail.provider + ')' : '')) + tick(SYS.google && SYS.google.ready, 'Google-Login') + '<div style="height:8px"></div></div>'
+          '<div class="u-tech">' + tick(SYS.mail && SYS.mail.ready, 'E-Mail-Versand' + (SYS.mail && SYS.mail.provider ? ' (' + SYS.mail.provider + ')' : '')) + '<div style="height:8px"></div></div>'
         + (ST.users != null ? '<div class="u-sub" style="margin-bottom:6px">' + ST.users + ' Konten · ' + ST.verified + ' bestätigt · ' + ST.proActive + ' mit Plus/Pro</div>' : '')
-        + sw('au_mail', S.auth.requireEmail, 'E-Mail-Adresse verlangen') + sw('au_ver', S.auth.requireVerified, 'E-Mail per Code bestätigen') + sw('au_g', S.auth.google, 'Anmeldung mit Google'))
+        + sw('au_mail', S.auth.requireEmail, 'E-Mail-Adresse verlangen') + sw('au_ver', S.auth.requireVerified, 'E-Mail per Code bestätigen'))
       + acc('Mitteilung & Wartung', 'chat',
           sw('an_on', S.announcement.enabled, 'Mitteilung anzeigen')
         + '<label class="u-field" style="margin-top:8px"><span>Art</span><select class="u-in" id="an_type"><option value="info">Info</option><option value="warn">Warnung</option><option value="success">Erfolg</option></select></label>'
@@ -376,7 +376,7 @@
         ai: {order, enabled: Object.fromEntries(order.map(p => [p, $('prov_' + p).checked])), rateLimit: +g('ai_rate') || 20, extra: g('ai_extra')},
         social: {discord: g('so_dc').trim(), instagram: g('so_ig').trim()},
         billing: {enabled: c('bl_on'), proFeatures: {practice: c('bl_prac'), notes: c('bl_note')}, freeTokens: +g('bl_free') || 0, plusTokens: +g('bl_plus_tok') || 0, proTokens: +g('bl_pro_tok') || 0, costs: {ai: +g('bl_c_ai') || 0, aiImage: +g('bl_c_img') || 0, kurs: +g('bl_c_kurs') || 0, karten: +g('bl_c_karten') || 0, tts: +g('bl_c_tts') || 0}, plusFeatures: {practice: c('bl_plus_prac'), notes: c('bl_plus_note')}, yearly: c('bl_year'), kleinunternehmer: c('bl_ku'), promo: c('bl_promo'), note: g('bl_note_t')},
-        auth: {requireEmail: c('au_mail'), requireVerified: c('au_ver'), google: c('au_g')}, advent: {enabled: c('adv_on')}, submit: {enabled: c('sub_on')},
+        auth: {requireEmail: c('au_mail'), requireVerified: c('au_ver')}, advent: {enabled: c('adv_on')}, submit: {enabled: c('sub_on')},
         contact: {email: $('ct_email').value.trim(), phone: $('ct_phone').value.trim()},
         limits: {courses: +$('lm_courses').value || 60, notes: +$('lm_notes').value || 300, glossary: +$('lm_gloss').value || 200},
         notify: Object.fromEntries(Object.keys(NOTIFY_LABELS).map(k => [k, c('nt_' + k)]))

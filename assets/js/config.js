@@ -42,12 +42,14 @@ const SOCIAL = {
    Über den Footer-Link „Aktuelles“ kann man es jederzeit erneut öffnen. */
 const NEWS = {
   enabled: true,
-  date: "21.10.2026",
+  date: "30.11.2026",
   title: "Neu im Regelheft",
   items: [
-    "Persönliches Konto: Mit einem Konto wird die KI-Aufgabenhilfe freigeschaltet und die Chats werden gespeichert!",
-    "KI-Aufgabenhilfe: KI-Funktionen sind nur noch mit Konto verfügbar!",
-    "Design-Update: Das Regelheft hat ein neues, moderneres Design mit frischen Farben und neuer Schrift!",
-    "Kontakt: Nutze unseren Discord Server und trete mit uns in Kontakt, wenn es Probleme gibt."
+    "Vier Fächer: Wechsle oben über den Namen zwischen Mathe, Physik, Chemie und Biologie.",
+    "Glossar: Eigene Begriffe mit Bildern und Formeln speichern, durchsuchen und filtern.",
+    "Meine Kurse: Aus Regeln oder eigenen Unterlagen entstehen Lernpfad, Karteikarten und Podcast.",
+    "Eigene Regeln einreichen: Mit dem Plus-Knopf in der Filterleiste, nach Prüfung für alle sichtbar.",
+    "Neu gestaltet: Das Layout passt sich Handy, Tablet und großem Monitor an; Dialoge lassen sich nach unten wegwischen.",
+    "Kontakt: Bei Problemen melde dich über unseren Discord Server."
   ]
 };

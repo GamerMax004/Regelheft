@@ -1,5 +1,5 @@
 /* ============================================================
-   Anmelden, Registrieren (mit E-Mail + Bestätigungscode) und Google-Login
+   Anmelden, Registrieren (mit E-Mail + Bestätigungscode) 
    ============================================================ */
 (function(){
   const $ = id => document.getElementById(id);
@@ -7,7 +7,7 @@
   const next = RH.safeNext(params.get('next'));
   let mode = location.hash === '#registrieren' ? 'register' : 'login';
   let busyFlow = false;                     // während Code-Eingabe / Google-Abschluss nicht automatisch weiterleiten
-  const show = id => { ['authCard','authVerify','authGConsent','authDone'].forEach(x => $(x).classList.toggle('is-hidden', x !== id)); };
+  const show = id => { ['authCard','authVerify','authDone'].forEach(x => $(x).classList.toggle('is-hidden', x !== id)); };
 
   function setMode(m){
     mode = m;
@@ -17,7 +17,6 @@
     $('authRegOnly').style.display = m === 'register' ? '' : 'none';
     $('authMail').classList.toggle('is-hidden', m !== 'register');
     $('authSubmit').textContent = m === 'login' ? 'Anmelden' : 'Registrieren';
-    $('googleTxt').textContent = m === 'login' ? 'Mit Google anmelden' : 'Mit Google registrieren';
     $('authPw').autocomplete = m === 'login' ? 'current-password' : 'new-password';
     $('authErr').textContent = '';
     history.replaceState(null, '', location.pathname + location.search + (m === 'register' ? '#registrieren' : ''));
@@ -33,8 +32,6 @@
     let n = document.getElementById('regClosed');
     if(!open && !n){ n = document.createElement('p'); n.id = 'regClosed'; n.className = 'page-note'; n.textContent = 'Die Registrierung ist gerade geschlossen. Wer schon ein Konto hat, kann sich anmelden.'; $('authCard').before(n); }
     if(open && n) n.remove();
-    $('googleWrap').classList.toggle('is-hidden', !cfg.auth.google);
-    $('googleBtn').href = RH.apiBase + '/api/auth/google/start?next=' + encodeURIComponent(next);
   });
 
   /* ---------- Anmelden / Registrieren ---------- */
@@ -76,32 +73,12 @@
     catch(e){ $('vErr').textContent = e.message; }
   };
 
-  /* ---------- Rückkehr von Google ---------- */
-  const ERR = {off:'Der Google-Login ist gerade nicht verfügbar.', busy:'Zu viele Versuche. Bitte warte ein paar Minuten.', state:'Der Google-Login ist abgelaufen. Bitte versuche es noch einmal.', mail:'Deine Google-E-Mail-Adresse ist nicht bestätigt. Bitte nutze einen anderen Weg.', fail:'Der Google-Login hat nicht geklappt. Bitte versuche es noch einmal.'};
-  if(params.get('gerr')) $('authErr').textContent = ERR[params.get('gerr')] || ERR.fail;
-  const gcode = params.get('gcode');
-  async function gExchange(consent){
-    const body = {code:gcode}; if(consent){ body.age = true; body.consent = true; }
-    const j = await RH.api('/api/auth/google/exchange', {body});
-    if(j.needsConsent){ busyFlow = true; $('gLead').textContent = 'Du meldest dich mit deinem Google-Konto ' + j.email + ' zum ersten Mal an. Bitte bestätige kurz Folgendes:'; show('authGConsent'); return; }
-    RH.setAuth(j.token, j.user); location.href = next;
-  }
-  if(gcode){
-    busyFlow = true; history.replaceState(null, '', location.pathname + '?next=' + encodeURIComponent(next));
-    gExchange(false).catch(e => { busyFlow = false; show('authCard'); $('authErr').textContent = e.message; });
-    $('gGo').onclick = async () => {
-      if(!$('gAge').checked || !$('gConsent').checked){ $('gErr').textContent = 'Bitte bestätige beide Punkte.'; return; }
-      $('gGo').disabled = true;
-      try{ await gExchange(true); }catch(e){ $('gErr').textContent = e.message; $('gGo').disabled = false; }
-    };
-  }
-
   // Schon angemeldet? Dann statt des Formulars eine Bestätigung zeigen.
   RH.onAuth((user, loading) => {
     if(busyFlow) return;
     const loggedIn = !!user;
     if(loggedIn){ show('authDone'); $('authDoneUser').textContent = user.username; }
-    else if(loading && RH.hasToken()){ ['authCard','authVerify','authGConsent','authDone'].forEach(x => $(x).classList.add('is-hidden')); }
+    else if(loading && RH.hasToken()){ ['authCard','authVerify','authDone'].forEach(x => $(x).classList.add('is-hidden')); }
     else show('authCard');
   });
 })();
