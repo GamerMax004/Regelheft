@@ -48,8 +48,7 @@ const NEWS = {
     "Vier Fächer: Wechsle oben über den Namen zwischen Mathe, Physik, Chemie und Biologie.",
     "Glossar: Eigene Begriffe mit Bildern und Formeln speichern, durchsuchen und filtern.",
     "Meine Kurse: Aus Regeln oder eigenen Unterlagen entstehen Lernpfad, Karteikarten und Podcast.",
-    "Eigene Regeln einreichen: Mit dem Plus-Knopf in der Filterleiste, nach Prüfung für alle sichtbar.",
-    "Neu gestaltet: Das Layout passt sich Handy, Tablet und großem Monitor an; Dialoge lassen sich nach unten wegwischen.",
+    "Eigene Regeln einreichen: Mit dem Plus-Knopf in der Filterleiste, nach Prüfung für alle sichtbar.", 
     "Kontakt: Bei Problemen melde dich über unseren Discord Server."
   ]
 };

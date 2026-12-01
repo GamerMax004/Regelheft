@@ -1,24 +1,20 @@
-/* rh3.js – Gesten und Bewegung für alle Seiten (nach bewegung.js laden). Rein ergänzend, nichts hängt davon ab. */
+/* rh3.js – Gesten und Bewegung (alle Seiten) + Adventskalender-Popup. Rein ergänzend, nichts hängt davon ab. */
 (function(){
   'use strict';
   var reduce = function(){ return matchMedia('(prefers-reduced-motion: reduce)').matches; };
   var buzz = function(ms){ try{ (window.mvBuzz || navigator.vibrate && navigator.vibrate.bind(navigator))(ms); }catch(e){} };
-
-  /* 1. Kopfleiste bekommt beim Scrollen eine Kante (nur ein Klassenwechsel, billig) */
   var top = document.querySelector('.top'), tick = false;
   if(top){ addEventListener('scroll', function(){ if(tick) return; tick = true; requestAnimationFrame(function(){ top.classList.toggle('rh-scrolled', scrollY > 4); tick = false; }); }, {passive:true}); }
 
-  /* 2. Sheets (Dialoge, News) lassen sich nach unten wegwischen – mit Federung statt hartem Schnitt */
+  /* Dialoge lassen sich auf dem Handy nach unten wegwischen (mit Federung) */
   function sheetDrag(card, close){
     var y0 = 0, dy = 0, t0 = 0, on = false;
     card.addEventListener('pointerdown', function(e){
       if(e.pointerType === 'mouse' || innerWidth >= 600 || e.target.closest('input,textarea,select,button,a')) return;
-      if(card.scrollTop > 0) return;
-      y0 = e.clientY; t0 = e.timeStamp; dy = 0; on = true;
+      if(card.scrollTop > 0) return; y0 = e.clientY; t0 = e.timeStamp; dy = 0; on = true;
     });
     card.addEventListener('pointermove', function(e){
-      if(!on) return; dy = e.clientY - y0;
-      if(dy < 0){ dy = dy / 4; }
+      if(!on) return; dy = e.clientY - y0; if(dy < 0) dy = dy / 4;
       if(dy > 8){ card.classList.add('rh-sheet-drag'); try{ card.setPointerCapture(e.pointerId); }catch(_){} card.style.transform = 'translateY(' + dy + 'px)'; }
     });
     var end = function(e){
@@ -29,8 +25,8 @@
     };
     card.addEventListener('pointerup', end); card.addEventListener('pointercancel', end);
   }
-  function bindSheets(root){
-    (root || document).querySelectorAll('.dlg:not([data-rh]), .news-card:not([data-rh])').forEach(function(c){
+  function bindSheets(){
+    document.querySelectorAll('.dlg:not([data-rh]), .news-card:not([data-rh])').forEach(function(c){
       c.setAttribute('data-rh', '1');
       sheetDrag(c, function(){
         var back = c.closest('.dlg-back, .news-overlay');
@@ -42,20 +38,23 @@
   new MutationObserver(function(m){ for(var i = 0; i < m.length; i++) if(m[i].addedNodes.length){ bindSheets(); break; } }).observe(document.body, {childList:true, subtree:true});
   bindSheets();
 
-  /* 3. Karten erscheinen gestaffelt, sobald sie sichtbar werden (nur die ersten ~24, ohne Dauerlast) */
+  /* Karten erscheinen gestaffelt beim Scrollen (die ersten ~12, ohne Dauerlast) */
   if('IntersectionObserver' in window && !reduce()){
     var io = new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('rh-in'); io.unobserve(en.target); } }); }, {rootMargin:'0px 0px -6% 0px'});
     var seen = new WeakSet();
     var scan = function(){
-      var els = document.querySelectorAll('.rule-card, .k-card, .u-card, .set-card, .e-item, .tile'), n = 0;
-      els.forEach(function(el){ if(seen.has(el)) return; seen.add(el); if(el.classList.contains('anim') || getComputedStyle(el).animationName !== 'none') return;
-        el.style.setProperty('--i', Math.min(n++, 12)); el.classList.add('rh-reveal'); io.observe(el); });
+      var n = 0;
+      document.querySelectorAll('.rule-card, .k-card, .u-card, .set-card, .e-item, .tile').forEach(function(el){
+        if(seen.has(el)) return; seen.add(el);
+        if(getComputedStyle(el).animationName !== 'none') return;
+        el.style.setProperty('--i', Math.min(n++, 12)); el.classList.add('rh-reveal'); io.observe(el);
+      });
     };
     var pend = 0; new MutationObserver(function(){ clearTimeout(pend); pend = setTimeout(scan, 60); }).observe(document.querySelector('main') || document.body, {childList:true, subtree:true});
     scan();
   }
 
-  /* 4. Tippen federt (nur auf Karten und Knöpfen, ohne die vorhandene Rückmeldung zu doppeln) */
+  /* Tippen federt */
   document.addEventListener('pointerdown', function(e){
     var t = e.target.closest && e.target.closest('.rule-card, .k-card, .tile, .chip, .icon-btn, .layout-btn');
     if(!t || reduce()) return;
@@ -64,10 +63,8 @@
     addEventListener('pointerup', up, true); addEventListener('pointercancel', up, true);
   }, {passive:true});
 
-  /* 5. Wischen zwischen Regeln: am Ende gibt es einen federnden Anschlag statt Stille */
+  /* federnder Anschlag (kann beim Wischen zwischen Regeln aufgerufen werden) */
   window.rhEdge = function(el, dir){ if(!el || reduce()) return; var c = dir < 0 ? 'rh-edge-l' : 'rh-edge-r'; el.classList.remove('rh-edge-l','rh-edge-r'); void el.offsetWidth; el.classList.add(c); buzz(8); setTimeout(function(){ el.classList.remove(c); }, 420); };
-
-  /* 6. Tastatur-Anpassung: sichtbare Fläche folgt der Bildschirmtastatur (Handy) */
   if(window.visualViewport){ var vv = visualViewport, set = function(){ document.documentElement.style.setProperty('--rh-vh', vv.height + 'px'); }; vv.addEventListener('resize', set); set(); }
 })();
 
@@ -119,37 +116,4 @@
     };
     wait();
   });
-})();
-
-/* ---------- Hauptnavigation: unten auf dem Handy, links als Leiste auf großen Bildschirmen ---------- */
-(function(){
-  'use strict';
-  var page = (location.pathname.split('/').pop() || 'index.html');
-  if(page === 'anmeldung.html') return;
-  var svg = function(d){ return '<svg viewBox="0 0 24 24" width="24" height="24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">' + d + '</svg>'; };
-  var items = [
-    ['index.html', 'Regeln', svg('<path d="M4 5.5A2.5 2.5 0 0 1 6.5 3H20v15H6.5A2.5 2.5 0 0 0 4 20.5z"/><path d="M4 20.5A2.5 2.5 0 0 0 6.5 23H20v-5"/>'), ['index.html']],
-    ['kurse.html', 'Kurse', svg('<path d="M3 9l9-5 9 5-9 5z"/><path d="M7 11.5v4.5c0 1.2 2.2 2.5 5 2.5s5-1.3 5-2.5v-4.5"/>'), ['kurse.html']],
-    ['glossar.html', 'Glossar', svg('<path d="M6 3h12v18l-6-4-6 4z"/>'), ['glossar.html']],
-    ['ki.html', 'KI-Hilfe', svg('<path d="M12 3l1.8 4.7L18.5 9.5l-4.7 1.8L12 16l-1.8-4.7L5.5 9.5l4.7-1.8z"/><path d="M19 15l.8 2.2L22 18l-2.2.8L19 21l-.8-2.2L16 18l2.2-.8z"/>'), ['ki.html']],
-    ['konto.html', 'Konto', svg('<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 3.6-7 8-7s8 3 8 7"/>'), ['konto.html', 'dashboard.html', 'pro.html', 'advent.html', 'einreichen.html']]
-  ];
-  var nav = document.createElement('nav'); nav.className = 'rh-nav'; nav.setAttribute('aria-label', 'Hauptnavigation');
-  nav.innerHTML = items.map(function(it){
-    var on = it[3].indexOf(page) > -1;
-    return '<a href="' + it[0] + '"' + (on ? ' aria-current="page"' : '') + '>' + it[2] + '<span>' + it[1] + '</span></a>';
-  }).join('');
-  document.body.appendChild(nav);
-  document.documentElement.classList.add('has-nav');
-  nav.addEventListener('pointerdown', function(e){ var a = e.target.closest('a'); if(a){ try{ navigator.vibrate && navigator.vibrate(5); }catch(_){} } }, {passive:true});
-  // Auf dem Handy: beim Runterscrollen ausblenden, beim Hochscrollen zurück
-  var last = scrollY, tick = false;
-  addEventListener('scroll', function(){
-    if(tick) return; tick = true;
-    requestAnimationFrame(function(){
-      var y = scrollY, d = y - last;
-      if(Math.abs(d) > 8){ nav.classList.toggle('rh-nav-hide', d > 0 && y > 120); last = y; }
-      tick = false;
-    });
-  }, {passive:true});
 })();
