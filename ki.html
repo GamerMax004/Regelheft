@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>KI-Aufgabenhilfe – Regelheft Mathematik</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>KI-Aufgabenhilfe – Regelheft</title>
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="Regelheft">
@@ -26,6 +26,7 @@
 <link rel="stylesheet" href="assets/css/swiftui.css?v=20261116a">
 <link rel="stylesheet" href="assets/css/rh2.css?v=20261128b">
 <link rel="stylesheet" href="assets/css/bewegung.css?v=20261127d">
+<link rel="stylesheet" href="assets/css/rh3.css?v=20261130l">
 </head>
 <body>
 <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -42,7 +43,7 @@
   <div id="kiApp" class="is-hidden">
     <p class="ai-note">Die Antworten stammen von einer KI und können Fehler enthalten. Fotografiere nur die Aufgabe, keine Personen und keine persönlichen Daten. Die Inhalte werden zur Verarbeitung an Google oder Groq gesendet. <a href="datenschutz.html">Datenschutz</a></p>
     <p class="ki-quota" id="kiQuota"></p>
-    <div class="ai-bar"><button class="ai-btn ghost" id="aiHistBtn">Chats (0)</button><button class="ai-btn" id="aiNewChat">+ Neuer Chat</button></div>
+    <div class="ai-bar"><button type="button" class="ai-btn ghost" id="aiHistBtn">Chats (0)</button><button type="button" class="ai-btn" id="aiNewChat">+ Neuer Chat</button></div>
     <div id="aiHist" style="display:none"><div id="aiHistList"></div></div>
     <div id="aiChats"></div>
   </div>
@@ -55,13 +56,13 @@
     <div class="ai-setup">
       <p class="ai-sub">Fotografiere deine Aufgabe oder schreib sie auf. Die KI schlägt dir passende Regeln aus dem Regelheft vor. Ist die Aufgabe unklar, stellt sie dir eine Rückfrage.</p>
       <input type="file" class="ai-file" accept="image/*" hidden>
-      <button class="ai-pick">Foto aufnehmen oder auswählen</button>
-      <div class="ai-preview"><img class="ai-prev-img" alt="Vorschau"><button class="ai-remove">Entfernen</button></div>
+      <button type="button" class="ai-pick">Foto aufnehmen oder auswählen</button>
+      <div class="ai-preview"><img class="ai-prev-img" alt="Vorschau"><button type="button" class="ai-remove">Entfernen</button></div>
       <textarea class="ai-text" rows="2" placeholder="Notiz zur Aufgabe (optional, z. B. „Aufgabe 3b“)"></textarea>
-      <button class="ai-btn ai-go" disabled>Passende Regeln finden</button>
+      <button type="button" class="ai-btn ai-go" disabled>Passende Regeln finden</button>
     </div>
     <div class="ai-thread"></div>
-    <button class="ai-btn ai-del" style="display:none">Chat löschen</button>
+    <button type="button" class="ai-btn ai-del" style="display:none">Chat löschen</button>
   </div>
 </template>
 
@@ -78,6 +79,7 @@
 <script src="assets/js/icons.js?v=20261116b"></script>
 <script src="assets/js/layout.js?v=20261128b"></script>
 <script src="assets/js/bewegung.js?v=20261127d"></script>
+<script src="assets/js/rh3.js?v=20261130g" defer></script>
 <script src="assets/js/ki.js?v=20261126a"></script>
 </body>
 </html>

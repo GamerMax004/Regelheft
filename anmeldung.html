@@ -2,8 +2,8 @@
 <html lang="de">
 <head>
 <meta charset="UTF-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Anmelden & Registrieren – Regelheft Mathematik</title>
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Anmelden & Registrieren – Regelheft</title>
 <link rel="icon" type="image/png" href="favicon.png?v=2">
 <link rel="apple-touch-icon" href="apple-touch-icon.png?v=2">
 <meta name="apple-mobile-web-app-title" content="Regelheft">
@@ -25,6 +25,7 @@
 <link rel="stylesheet" href="assets/css/swiftui.css?v=20261116a">
 <link rel="stylesheet" href="assets/css/rh2.css?v=20261128b">
 <link rel="stylesheet" href="assets/css/bewegung.css?v=20261127d">
+<link rel="stylesheet" href="assets/css/rh3.css?v=20261130l">
 </head>
 <body>
 <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -51,10 +52,6 @@
       <div class="auth-err" id="authErr" role="alert"></div>
       <button class="ai-btn" id="authSubmit" type="submit">Anmelden</button>
     </form>
-    <div id="googleWrap" class="is-hidden">
-      <div class="or-sep">oder</div>
-      <a class="g-btn" id="googleBtn" href="#"><svg viewBox="0 0 24 24" aria-hidden="true"><path fill="#4285F4" d="M23.5 12.27c0-.85-.08-1.67-.22-2.45H12v4.64h6.46a5.53 5.53 0 0 1-2.4 3.62v3h3.88c2.27-2.09 3.56-5.17 3.56-8.81z"/><path fill="#34A853" d="M12 24c3.24 0 5.96-1.07 7.94-2.91l-3.88-3c-1.07.72-2.45 1.15-4.06 1.15-3.12 0-5.77-2.11-6.71-4.95H1.28v3.1A12 12 0 0 0 12 24z"/><path fill="#FBBC05" d="M5.29 14.29a7.2 7.2 0 0 1 0-4.58v-3.1H1.28a12 12 0 0 0 0 10.78l4.01-3.1z"/><path fill="#EA4335" d="M12 4.77c1.76 0 3.34.6 4.58 1.79l3.44-3.44A11.5 11.5 0 0 0 12 0 12 12 0 0 0 1.28 6.61l4.01 3.1C6.23 6.88 8.88 4.77 12 4.77z"/></svg><span id="googleTxt">Mit Google anmelden</span></a>
-    </div>
   </div>
 
   <div class="auth-card is-hidden" id="authVerify">
@@ -66,14 +63,6 @@
     <div class="dlg-links"><button class="dlg-link" id="vResend" type="button">Code erneut senden</button></div>
   </div>
 
-  <div class="auth-card is-hidden" id="authGConsent">
-    <h3 style="margin:0 0 8px;font-size:20px;letter-spacing:-.02em">Fast geschafft</h3>
-    <p class="dlg-lead" id="gLead"></p>
-    <label class="auth-chk"><input type="checkbox" id="gAge"><span>Ich bin mindestens 16 Jahre alt oder habe die Erlaubnis meiner Erziehungsberechtigten.</span></label>
-    <label class="auth-chk"><input type="checkbox" id="gConsent"><span>Ich habe die <a href="datenschutz.html" target="_blank">Datenschutzerklärung</a> gelesen und weiß, dass meine Chats mit der KI gespeichert und zur Verarbeitung an einen KI-Anbieter gesendet werden.</span></label>
-    <div class="auth-err" id="gErr" role="alert"></div>
-    <button class="ai-btn" id="gGo" type="button">Konto erstellen</button>
-  </div>
 
   <div class="auth-card is-hidden" id="authDone">
     <div class="auth-success">Du bist angemeldet als <b id="authDoneUser"></b>.</div>
@@ -94,6 +83,7 @@
 <script src="assets/js/icons.js?v=20261116b"></script>
 <script src="assets/js/layout.js?v=20261128b"></script>
 <script src="assets/js/bewegung.js?v=20261127d"></script>
+<script src="assets/js/rh3.js?v=20261130g" defer></script>
 <script src="assets/js/anmeldung.js?v=20261109a"></script>
 </body>
 </html>
