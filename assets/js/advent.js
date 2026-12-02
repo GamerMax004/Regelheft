@@ -68,7 +68,7 @@
     else if (inDec && t.d <= 24 && !PREVIEW && !STAFF) main = 'Heute ist Türchen ' + t.d;
     else main = STAFF ? 'Team-Ansicht: alle Türchen sind offen' : PREVIEW ? 'Vorschau: alle Türchen sind offen' : 'Alle Türchen sind offen';
     $('adStatus').textContent = main;
-    $('adCount').textContent = opened + ' von 24 geöffnet · ' + solved + ' gelöst' + (tokens ? ' · Guthaben: ' + tokens.total + ' Token' : '');
+    $('adCount').textContent = solved + ' von 24 gelöst' + (tokens ? ' · Guthaben: ' + tokens.total + ' Token' : '');
     // Fortschrittsleiste
     var chain = '';
     for (var d = 1; d <= 24; d++) chain += '<li class="' + (S.s.indexOf(d) >= 0 ? 'is-done' : (d <= max ? 'is-open' : '')) + (inDec && d === t.d && !PREVIEW && !STAFF ? ' is-today' : '') + '"></li>';
@@ -76,13 +76,13 @@
     // Türchen
     var html = '';
     ORDER.forEach(function(d){
-      var tt = byDay(d), locked = d > max, open = S.o.indexOf(d) >= 0 && !locked, done = S.s.indexOf(d) >= 0, c = claims[d];
+      var tt = byDay(d), locked = d > max, open = false, done = S.s.indexOf(d) >= 0, c = claims[d];   // Türchen bleiben zu; nur gelöste sind grün und zeigen den Gewinn
       var isToday = inDec && d === t.d && !PREVIEW && !STAFF;
       var inner = done ? (c && c.id !== 'none' ? ic('star', 20) : ic('check', 20)) : ic('lightbulb', 20);
       var back = '<span class="door-back">' + inner + '<b>' + esc(tt.title) + '</b>' + (c && c.id !== 'none' ? '<span>' + esc(c.label) + '</span>' : (done ? '<span>gelöst</span>' : '<span>noch offen</span>')) + '</span>';
-      var front = '<span class="door-front"><span class="door-num">' + d + '</span></span>';   // im Türchen steht nur die Zahl
+      var front = '<span class="door-front"><span class="door-num">' + d + '</span>' + (done ? '<span class="door-prize">' + (c && c.id !== 'none' ? esc(c.label) : 'gelöst') + '</span>' : '') + '</span>';   // im Türchen steht nur die Zahl
       var label = 'Türchen ' + d + (locked ? ', verschlossen bis ' + d + '. Dezember' : open ? ', geöffnet: ' + tt.title + (done ? ', gelöst' : '') : ', zum Öffnen');
-      html += '<li class="door' + (locked ? ' is-locked' : '') + (open ? ' is-open' : '') + (isToday ? ' is-today' : '') + '" data-d="' + d + '"><button class="door-btn" type="button" data-d="' + d + '" aria-label="' + esc(label) + '"' + (locked ? ' aria-disabled="true"' : '') + '>' + (open ? back : '') + front + '</button></li>';   // Innenseite gibt es nur bei geöffneten Türchen
+      html += '<li class="door' + (locked ? ' is-locked' : '') + (done ? ' is-solved' : '') + (open ? ' is-open' : '') + (isToday ? ' is-today' : '') + '" data-d="' + d + '"><button class="door-btn" type="button" data-d="' + d + '" aria-label="' + esc(label) + '"' + (locked ? ' aria-disabled="true"' : '') + '>' + (open ? back : '') + front + '</button></li>';   // Innenseite gibt es nur bei geöffneten Türchen
     });
     $('adGrid').innerHTML = html;
   }

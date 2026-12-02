@@ -276,7 +276,7 @@ function renderList(animate){
   const tiles = tilesOn();
   const area = r => window.BEREICHE ? BEREICHE.of(r) : null;
   const card = (r, idx) => `
-    <div class="rule-card${tiles ? ' rule-tile' : ''}${animate ? ' anim' : ''}" role="listitem" data-id="${r.id}"${area(r) ? ' data-c="' + area(r).c + '"' : ''} style="${animate ? 'animation-delay:' + Math.min(idx*18,240) + 'ms' : ''}">
+    <div class="rule-card${tiles ? ' rule-tile' : ''}${animate ? ' anim' : ''}" role="listitem" data-id="${r.id}"${area(r) ? ' data-c="' + area(r).c + '"' : ''} style="${animate ? 'animation-delay:' + Math.min(idx*6,60) + 'ms' : ''}">
       <div class="row-top">
         <span class="cat-pill">${escapeHtml(r.category)}</span>
         ${canFav() ? '<button class="fav-star' + (favs.has(r.id) ? ' on' : '') + '" data-id="' + r.id + '" aria-pressed="' + favs.has(r.id) + '" aria-label="' + (favs.has(r.id) ? 'Aus Merkliste entfernen' : 'Zur Merkliste hinzufügen') + '">' + icon('star', 22, favs.has(r.id)) + '</button>' : ''}

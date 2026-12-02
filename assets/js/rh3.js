@@ -38,22 +38,6 @@
   new MutationObserver(function(m){ for(var i = 0; i < m.length; i++) if(m[i].addedNodes.length){ bindSheets(); break; } }).observe(document.body, {childList:true, subtree:true});
   bindSheets();
 
-  /* Karten erscheinen gestaffelt beim Scrollen (die ersten ~12, ohne Dauerlast) */
-  if('IntersectionObserver' in window && !reduce()){
-    var io = new IntersectionObserver(function(es){ es.forEach(function(en){ if(en.isIntersecting){ en.target.classList.add('rh-in'); io.unobserve(en.target); } }); }, {rootMargin:'0px 0px -6% 0px'});
-    var seen = new WeakSet();
-    var scan = function(){
-      var n = 0;
-      document.querySelectorAll('.rule-card, .k-card, .u-card, .set-card, .e-item, .tile').forEach(function(el){
-        if(seen.has(el)) return; seen.add(el);
-        if(getComputedStyle(el).animationName !== 'none') return;
-        el.style.setProperty('--i', Math.min(n++, 12)); el.classList.add('rh-reveal'); io.observe(el);
-      });
-    };
-    var pend = 0; new MutationObserver(function(){ clearTimeout(pend); pend = setTimeout(scan, 60); }).observe(document.querySelector('main') || document.body, {childList:true, subtree:true});
-    scan();
-  }
-
   /* Tippen federt */
   document.addEventListener('pointerdown', function(e){
     var t = e.target.closest && e.target.closest('.rule-card, .k-card, .tile, .chip, .icon-btn, .layout-btn');

@@ -150,8 +150,7 @@ function render(keepFocus){
     $('#glFirst').onclick = () => edit(null); return;
   }
   h += '<div class="gl-bar"><div class="gl-search">' + IC.search + '<input id="glQ" type="search" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" spellcheck="false" placeholder="Begriff oder Inhalt suchen …" aria-label="Glossar durchsuchen" value="' + esc(S.q) + '"><button class="gl-x" id="glQx" type="button" aria-label="Suche löschen"' + (S.q ? '' : ' hidden') + '>' + IC.x + '</button></div>'
-    + '<div class="gl-filters" role="group" aria-label="Fach filtern">' + ['alle', 'mathe', 'physik', 'chemie', 'biologie', 'sonstiges'].filter(k => k === 'alle' || counts[k] || S.fach === k).map(k => '<button type="button" class="gl-chip" data-fach="' + k + '" aria-pressed="' + (S.fach === k) + '">' + (k === 'alle' ? 'Alle' : FACH[k]) + '<small>' + (counts[k] || 0) + '</small></button>').join('') + '</div>'
-    + '<div class="gl-filters">' + (topics.length ? '<select class="gl-sel" id="glTopic" aria-label="Thema"><option value="">Alle Themen</option>' + topics.map(t => '<option' + (t === S.topic ? ' selected' : '') + ' value="' + esc(t) + '">' + esc(t) + '</option>').join('') + '</select>' : '')
+    + '<div class="gl-filters">' + '<select class="gl-sel" id="glFach" aria-label="Fach">' + ['alle', 'mathe', 'physik', 'chemie', 'biologie', 'sonstiges'].filter(k => k === 'alle' || counts[k] || S.fach === k).map(k => '<option value="' + k + '"' + (S.fach === k ? ' selected' : '') + '>' + (k === 'alle' ? 'Alle Fächer' : FACH[k]) + ' (' + (counts[k] || 0) + ')</option>').join('') + '</select>' + (topics.length ? '<select class="gl-sel" id="glTopic" aria-label="Thema"><option value="">Alle Themen</option>' + topics.map(t => '<option' + (t === S.topic ? ' selected' : '') + ' value="' + esc(t) + '">' + esc(t) + '</option>').join('') + '</select>' : '')
     + '<select class="gl-sel" id="glSort" aria-label="Sortierung"><option value="az"' + (S.sort === 'az' ? ' selected' : '') + '>A–Z</option><option value="neu"' + (S.sort === 'neu' ? ' selected' : '') + '>Zuletzt geändert</option></select>'
     + '<button type="button" class="gl-chip" id="glFav" aria-pressed="' + S.fav + '">' + IC.star.replace('width="22" height="22"', 'width="16" height="16"') + 'Favoriten</button><span class="gl-spacer"></span><span class="gl-count">' + list.length + (list.length === 1 ? ' Begriff' : ' Begriffe') + '</span></div></div>';
   if(!list.length){
@@ -171,7 +170,7 @@ function render(keepFocus){
   q.onkeydown = e => { if(e.key === 'Escape'){ S.q = ''; render(); } };
   if(keepFocus){ q.focus(); try{ q.setSelectionRange(q.value.length, q.value.length); }catch(e){} }
   $('#glQx').onclick = () => { S.q = ''; render(); $('#glQ').focus(); };
-  app.querySelectorAll('[data-fach]').forEach(b => b.onclick = () => { S.fach = b.dataset.fach; render(); });
+  $('#glFach').onchange = e => { S.fach = e.target.value; render(); };
   const tp = $('#glTopic'); if(tp) tp.onchange = () => { S.topic = tp.value; render(); };
   $('#glSort').onchange = e => { S.sort = e.target.value; render(); };
   $('#glFav').onclick = () => { S.fav = !S.fav; render(); };

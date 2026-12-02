@@ -78,13 +78,11 @@ footer, .sf, .site-footer{ padding-bottom:max(18px,var(--rh-sab)); }
 
 /* ---------- Bewegung ---------- */
 @media (prefers-reduced-motion:no-preference){
-  .rh-reveal{ opacity:0; transform:translateY(14px) scale(.985); }
-  .rh-reveal.rh-in{ opacity:1; transform:none; transition:opacity .5s var(--rh-out), transform .65s var(--rh-spring); transition-delay:calc(var(--i,0) * 35ms); }
   .rh-press{ transition:transform .35s var(--rh-spring); } .rh-press.rh-down{ transform:scale(.97); transition-duration:.12s; }
   .rh-edge-l{ animation:rhEdgeL .38s var(--rh-spring); } .rh-edge-r{ animation:rhEdgeR .38s var(--rh-spring); }
   @keyframes rhEdgeL{ 35%{transform:translateX(14px)} } @keyframes rhEdgeR{ 35%{transform:translateX(-14px)} }
 }
-@media (prefers-reduced-motion:reduce){ .rh-reveal{ opacity:1; transform:none; } *{ scroll-behavior:auto !important; } }
+@media (prefers-reduced-motion:reduce){ *{ scroll-behavior:auto !important; } }
 @media (max-height:480px) and (orientation:landscape){ .top{ position:static; } .dlg, .news-card{ max-height:94dvh; } }
 @media print{ .top, footer, .sf, .filterbar, .searchbar, .toast{ display:none !important; } body{ padding:0; } }
 
@@ -96,7 +94,7 @@ footer, .sf, .site-footer{ padding-bottom:max(18px,var(--rh-sab)); }
 .legal p, .legal ul, .legal ol{ margin:0 0 .9em; text-wrap:pretty; } .legal ul, .legal ol{ padding-left:1.3em; }
 .e-grp .mv-chips{ gap:6px; } .e-grp .mv-chip{ min-height:36px; padding:0 13px; font-size:.88rem; }
 #eCatChips{ max-height:210px; overflow-y:auto; padding:2px; }
-.ai-note{ font-size:max(13px,.8125rem); line-height:1.5; max-width:60ch; }
+.ai-note{ font-size:max(13px,.8125rem); line-height:1.5; max-width:none; }
 
 /* ---------- Kurse: gleicher Rand wie die übrigen Seiten, ruhigere Lernpfad-Elemente ---------- */
 body:has(.k-intro) .page-lead{ display:none; }
@@ -106,6 +104,77 @@ body:has(.k-intro) .page-lead{ display:none; }
 .k-start{ animation:none !important; }
 .k-card, .k-today{ border-radius:16px; }
 .k-sec-h{ margin:24px 0 8px; }
+
+/* ---------- Korrekturen nach Rückmeldung (iPad) ---------- */
+/* Kopfzeile und Suchleiste: komplett deckend (nicht durchlässig) und über die ganze Breite */
+.top, .top--scroll{ background:var(--surface,#fff) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important; }
+html:not([data-heft="on"]) .searchbar{ max-width:none !important; margin-inline:0 !important; background:var(--surface,#fff) !important; -webkit-backdrop-filter:none !important; backdrop-filter:none !important;
+  padding-inline:max(var(--rh-gut), calc((100% - var(--rh-wrap)) / 2 + var(--rh-gut))) !important; }
+html:not([data-heft="on"]) .filterbar{ max-width:none !important; margin-inline:0 !important; background:var(--surface,#fff);
+  padding-inline:max(var(--rh-gut), calc((100% - var(--rh-wrap)) / 2 + var(--rh-gut))) !important; border-bottom:1px solid var(--border); margin-bottom:0; }
+html:not([data-heft="on"]) .filterbar .add-btn{ margin-left:0; }
+html:not([data-heft="on"]) .list, html:not([data-heft="on"]) .list.is-tiles{ padding-top:16px; }
+/* Plus-Knopf mit Beschriftung, Trefferzahl entfernt */
+.add-btn{ width:auto !important; padding:0 18px 0 14px; gap:8px; font-weight:600; font-size:.9375rem; color:var(--ink); white-space:nowrap; }
+.add-btn .add-tx{ white-space:nowrap; }
+.result-count{ position:absolute !important; width:1px; height:1px; overflow:hidden; clip:rect(0 0 0 0); white-space:nowrap; margin:0 !important; padding:0 !important; }
+.filterbar .layout-btn{ margin-left:auto; }
+/* Hinweisleiste: Text mittig, schmaler */
+.notice{ position:relative; justify-content:center; align-items:center; text-align:center; padding:5px 44px; min-height:0; line-height:1.4; font-size:.875rem; }
+.notice .notice-text{ flex:0 1 auto; text-align:center; }
+.notice .notice-x{ position:absolute; right:10px; top:50%; transform:translateY(-50%); }
+/* Regel-Karten: keine farbige Kante links, überall */
+html:not([data-heft="on"]) .rule-card, html:not([data-heft="on"]) .rule-card[data-c], html:not([data-heft="on"]) .rule-card.rule-tile{
+  border-left:1px solid color-mix(in srgb, var(--ac, var(--border)) 28%, transparent) !important; }
+/* Kurse: Reiter über die volle Breite, ohne rote Zahl; „Als Karte“ bricht nicht um; Formularfelder */
+#pcSec .k-tabs, .k-tabs{ width:100% !important; max-width:none !important; box-sizing:border-box; align-self:stretch; justify-self:stretch; margin-inline:0; }
+@media (min-width:701px){ .k-tabs > button{ flex:1 1 0; justify-content:center; } }
+.k-tabs .k-dot{ display:none !important; }
+.k-rule-act{ flex-wrap:wrap; gap:8px; align-items:center; }
+.k-rule-act > button, .k-rule-act .k-ok{ flex:0 0 auto; white-space:nowrap; min-width:max-content; }
+.k-rule-act .mini{ display:inline-flex !important; flex-direction:row !important; align-items:center; justify-content:center; gap:6px; white-space:nowrap; padding:0 14px; min-height:36px; border-radius:999px; width:auto !important; }
+.k-rule-act .mini svg{ flex:none; }
+.k-fld{ display:flex; flex-direction:column; gap:6px; margin:0 0 14px; }
+.k-fld label{ font-size:.8125rem; font-weight:600; color:var(--ink-soft); }
+.k-fld label small{ font-weight:500; color:var(--muted); }
+select.pc-input{ width:100%; min-height:48px; box-sizing:border-box; }
+.k-prohint{ margin:0 0 14px; font-size:.9rem; color:var(--muted); }
+
+/* ---------- Runde 3 (iPad-Markierungen) ---------- */
+/* Kopfzeile größer */
+.brand h1{ font-size:1.5rem !important; }
+.fach-pill{ font-size:1.125rem !important; min-height:46px; padding:0 18px !important; }
+.fach-pill svg{ width:18px; height:18px; }
+.acct-link, .heft-btn, .theme-btn, .top-actions button{ min-width:44px; min-height:44px; }
+/* Regel-Karten: kein farbiger Rand, keine Einblend-Animation */
+html:not([data-heft="on"]) .rule-card, html:not([data-heft="on"]) .rule-card[data-c], html:not([data-heft="on"]) .rule-card.rule-tile, html:not([data-heft="on"]) .rule-card:hover{ border:0 !important; box-shadow:0 1px 2px rgba(16,24,40,.06) !important; }
+.rule-card.anim, .rule-card{ animation:none !important; }
+/* Heft-Ansicht: Seitenstrich weg, Leisten ohne Kanten und über die ganze Breite */
+html[data-heft="on"] .list::before, html[data-heft="on"] body::before{ display:none !important; }
+html[data-heft="on"] .searchbar, html[data-heft="on"] .filterbar{ max-width:none !important; margin-inline:0 !important; padding-inline:max(var(--rh-gut), calc((100% - var(--rh-wrap)) / 2 + var(--rh-gut))) !important; }
+html[data-heft="on"] .filterbar{ background:transparent !important; border:0 !important; box-shadow:none !important; }
+html[data-heft="on"] .searchbar{ border:0 !important; box-shadow:none !important; }
+/* Kurs-Menü größer */
+.k-tabs{ padding:6px !important; border-radius:18px !important; }
+.k-tabs > button{ min-height:56px !important; font-size:1.0625rem !important; padding:12px 10px !important; gap:8px; }
+.k-tabs > button svg{ width:22px; height:22px; }
+@media (max-width:700px){ #pcSec .k-tabs > button{ min-height:60px !important; font-size:.8125rem !important; } }
+/* Podcast: Steuerung mittig, aktuelle Zeile in der Leiste „Mitlesen“ */
+.pc-row{ justify-content:center !important; }
+.pc-script summary{ display:flex; flex-direction:column; gap:4px; align-items:flex-start; cursor:pointer; }
+.pc-script .pc-sum-now{ font-weight:400; font-size:.9375rem; color:var(--ink-soft); line-height:1.4; display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden; max-width:100%; }
+.pc-script .pc-sum-now:empty{ display:none; }
+.pc-line.now{ background:color-mix(in srgb, var(--accent) 16%, transparent) !important; border-radius:12px; }
+#pcLines{ max-height:360px; overflow-y:auto; }
+/* Glossar: Auswahlmenüs in einer Zeile, Plus-Symbol weiß */
+.gl-filters{ flex-wrap:wrap; gap:10px; }
+.gl-sel{ min-height:44px; }
+.gl-new svg, .gl-new [data-icon]{ color:#fff; }
+@media (min-width:900px){ .gl-bar{ flex-direction:column; } .gl-filters{ flex-wrap:nowrap; } .gl-spacer{ flex:1; } }
+/* Adventskalender: Türchen gehen wieder zu; gelöste sind leicht grün und zeigen den Gewinn */
+.door.is-solved .door-front{ background:color-mix(in srgb, #34c759 18%, var(--surface,#fff)) !important; box-shadow:inset 0 0 0 2px color-mix(in srgb, #34c759 55%, transparent) !important; }
+.door.is-solved .door-num{ color:color-mix(in srgb, #1f8a3d 80%, var(--ink,#111)); }
+.door .door-prize{ font-size:.8125rem; font-weight:650; color:#1f7a39; text-align:center; line-height:1.2; padding:0 6px; }
 
 /* ---------- Adventskalender: Popup und Hinweisleiste ---------- */
 .adv-pop-back{ position:fixed; inset:0; z-index:400; display:flex; align-items:center; justify-content:center; padding:20px; background:rgba(10,14,22,.55); -webkit-backdrop-filter:blur(8px); backdrop-filter:blur(8px); opacity:0; transition:opacity .35s var(--rh-out); }

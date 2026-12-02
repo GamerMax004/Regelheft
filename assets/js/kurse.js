@@ -192,7 +192,7 @@
   /* ================= Liste & Erstellen ================= */
   const MAX_FILES = 5;   // Pro: eigene Lerndateien pro Kurs (prüft auch der Worker)
   const canUpload = () => { const u = RH.user(); return !RH.cfg().billing.enabled || RH.isPro() || !!(u && u.admin); };
-  let pending = [], mode = 'upload', topic = null, custom = '', formOpen = false;
+  let pending = [], mode = 'upload', topic = null, custom = '', ctopic = '', formOpen = false;
   const READABLE = /\.(pdf|png|jpe?g|webp|gif|heic|heif|txt|md|csv)$/i;
   const fmtMB = n => (n / 1048576).toLocaleString('de-DE', {maximumFractionDigits:1}) + ' MB';
   const progressOf = k => { const all = lessonsOf(k); return all.length ? Object.keys(k.done || {}).length / all.length : 0; };
@@ -209,21 +209,22 @@
     const dueAll = list.flatMap(k => k.flashcards.filter(c => (c.due || 0) <= now).map(c => ({k, c})));
     const dueCourses = new Set(dueAll.map(x => x.k.id)).size, dx = dayXp(), st = streakNow();
     const next = list.map(k => ({k, l: lessonsOf(k).find(l => !(l.key in (k.done || {})))})).find(x => x.l);
+    const fachSel = '<div class="k-fld"><label for="kFach">Fach</label><select class="pc-input" id="kFach">' + Object.keys(FACH.list).map(id => '<option value="' + id + '"' + (id === FACH_ID ? ' selected' : '') + '>' + esc(FACH.list[id].name) + '</option>').join('') + '</select></div>';
+    const catSel = '<div class="k-fld"><label for="kCatSel">Thema <small>(optional)</small></label><select class="pc-input" id="kCatSel"><option value="">Kein Thema auswählen</option>' + cats.map(c => '<option value="' + esc(c) + '"' + (topic === c ? ' selected' : '') + '>' + esc(c) + '</option>').join('') + '</select></div>';
+    const topicIn = topic ? '' : '<div class="k-fld"><label for="kTopic">Eigenes Thema</label><input class="pc-input k-topic" id="kTopic" type="text" maxlength="100" placeholder="z. B. Satz des Pythagoras" value="' + esc(ctopic) + '"></div>';
+    const dropZone = canUpload()
+      ? '<label class="k-drop" id="kDrop"><input type="file" id="kFile" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.txt,.md,.goodnotes"><span class="k-drop-ic" aria-hidden="true">' + icon('file-text', 38) + '</span><b>Dateien hierher ziehen oder antippen</b><small>PDF (bis 50 MB) · Fotos von Mitschriften · GoodNotes · Text · höchstens ' + MAX_FILES + ' Dateien</small></label>' +
+        (pending.length ? '<p class="k-filecount">' + pending.length + ' von ' + MAX_FILES + ' Dateien</p>' : '') +
+        '<ul class="k-chips" id="kList">' + pending.map((f, i) => '<li>' + esc(f.name) + ' <button type="button" data-i="' + i + '" aria-label="Entfernen">×</button></li>').join('') + '</ul>'
+      : '<p class="k-prohint">Eigene Dateien hochladen gibt es mit <a class="link" href="pro.html">Pro</a>.</p>';
     const form =
       '<div class="k-new" id="kNewBox">' +
-        '<h3 class="k-h">Neuen Kurs erstellen</h3>' +
-        '<div class="pc-seg k-mode" role="radiogroup" aria-label="Woraus?"><button type="button" role="radio" data-m="upload" aria-checked="' + (mode === 'upload') + '" class="' + (mode === 'upload' ? 'on' : '') + '">Eigene Unterlagen' + (canUpload() ? '' : ' <span class="pc-badge">Pro</span>') + '</button><button type="button" role="radio" data-m="topic" aria-checked="' + (mode === 'topic') + '" class="' + (mode === 'topic' ? 'on' : '') + '">Thema aus dem Regelheft</button></div>' +
-        (mode === 'upload'
-          ? '<label class="k-drop" id="kDrop"><input type="file" id="kFile" multiple hidden accept=".pdf,.png,.jpg,.jpeg,.webp,.gif,.heic,.heif,.txt,.md,.goodnotes"><span class="k-drop-ic" aria-hidden="true">' + icon('file-text', 38) + '</span><b>Dateien hierher ziehen oder antippen</b><small>PDF (bis 50 MB) · Fotos von Mitschriften · GoodNotes · Text · höchstens ' + MAX_FILES + ' Dateien</small></label>' +
-            (pending.length ? '<p class="k-filecount">' + pending.length + ' von ' + MAX_FILES + ' Dateien</p>' : '') +
-            '<ul class="k-chips" id="kList">' + pending.map((f, i) => '<li>' + esc(f.name) + ' <button type="button" data-i="' + i + '" aria-label="Entfernen">×</button></li>').join('') + '</ul>' +
-            '<textarea class="pc-input k-notes" id="kNotes" rows="3" placeholder="Optional: eigene Notizen oder Text einfügen …">' + esc(custom) + '</textarea>'
-          : '<div class="p-chips" id="kCats" role="radiogroup" aria-label="Thema">' + cats.map(c => '<button type="button" class="p-chip' + (topic === c ? ' on' : '') + '" role="radio" aria-checked="' + (topic === c) + '" data-c="' + esc(c) + '">' + esc(c) + '</button>').join('') + '</div>' +
-            '<input class="pc-input k-topic" id="kTopic" type="text" maxlength="100" placeholder="… oder eigenes Thema, z. B. Satz des Pythagoras" value="' + esc(custom) + '">') +
+        '<h3 class="k-h">Neuen Kurs erstellen</h3>' + fachSel + catSel + topicIn + dropZone +
+        '<textarea class="pc-input k-notes" id="kNotes" rows="3" placeholder="Optional: eigene Notizen oder Text einfügen …">' + esc(custom) + '</textarea>' +
         '<div class="k-form-act"><button class="ai-btn k-create" id="kCreate" type="button">Kurs erstellen</button>' + (list.length ? '<button type="button" class="k-cancel" id="kCancel">Abbrechen</button>' : '') + '</div>' +
         '<div class="u-msg" id="kMsg" role="status" aria-live="polite">' + (msg ? esc(msg) : '') + '</div>' +
       '</div>';
-    const showForm = !list.length || formOpen || pending.length || custom || topic || msg;
+    const showForm = !list.length || formOpen || pending.length || custom || ctopic || topic || msg;
     const courses = list.length ? '<div class="k-courses">' + list.map(k => {
         const due = dueOf(k);
         return '<button type="button" class="k-card" data-id="' + esc(k.id) + '"><span class="k-card-em" aria-hidden="true">' + icon('book', 26) + '</span>' +
@@ -242,30 +243,26 @@
     sec.innerHTML = (STANDALONE ? '' : '<div class="k-top"><span class="k-stats" id="kStats"></span></div>') +
       (list.length
         ? today + '<div class="k-sec-h"><h3 class="k-h">Deine Kurse</h3><button type="button" class="k-add-btn" id="kToNew">' + icon('plus', 16) + 'Neuer Kurs</button></div>' + courses + (showForm ? form : '')
-        : '<div class="k-intro"><div class="k-intro-ic" aria-hidden="true">' + icon('library', 44) + '</div><h3>Dein erster Kurs</h3><p>Lade Unterlagen hoch oder wähle ein Thema – daraus entstehen ein Lernpfad, Karteikarten, Regeln, ein Test und ein Podcast.</p></div>' + form);
+        : '<div class="k-intro"><div class="k-intro-ic" aria-hidden="true">' + icon('library', 44) + '</div><h3>Dein erster Kurs</h3><p>Wähle Fach und Thema oder lade Unterlagen hoch – daraus entstehen ein Lernpfad, Karteikarten, Regeln, ein Test und ein Podcast.</p></div>' + form);
     drawStats();
     if(showForm){
-    sec.querySelector('.k-mode').onclick = e => { const b = e.target.closest('[data-m]');
-      if(b && b.dataset.m === 'upload' && !canUpload()){ $('kMsg').innerHTML = 'Eigene Lerndateien hochladen gibt es mit <a class="link" href="pro.html">Pro</a>. Mit Plus erstellst du Kurse zu Themen aus dem Regelheft.'; return; }
-      if(b && b.dataset.m !== mode){ mode = b.dataset.m; custom = ''; renderList().then(() => $('kNewBox').scrollIntoView({block:'nearest'})); } };
-    if(mode === 'upload'){
+    const back = () => renderList().then(() => { const b = $('kNewBox'); if(b) b.scrollIntoView({block:'nearest'}); });
+    $('kFach').onchange = e => FACH.go(e.target.value);
+    $('kCatSel').onchange = e => { topic = e.target.value || null; if(topic) ctopic = ''; back(); };
+    if($('kTopic')){ $('kTopic').oninput = e => ctopic = e.target.value; $('kTopic').onkeydown = e => { if(e.key === 'Enter') create(); }; }
+    if(canUpload()){
       const drop = $('kDrop'), input = $('kFile');
       const add = files => { const all = pending.concat([...files]); pending = all.slice(0, MAX_FILES);
-        if(all.length > MAX_FILES){ renderList('Höchstens ' + MAX_FILES + ' Dateien pro Kurs – ' + (all.length - MAX_FILES) + ' wurden nicht übernommen.').then(() => $('kNewBox').scrollIntoView({block:'nearest'})); return; } renderList().then(() => $('kNewBox').scrollIntoView({block:'nearest'})); };
+        if(all.length > MAX_FILES){ renderList('Höchstens ' + MAX_FILES + ' Dateien pro Kurs – ' + (all.length - MAX_FILES) + ' wurden nicht übernommen.').then(() => $('kNewBox').scrollIntoView({block:'nearest'})); return; } back(); };
       input.onchange = () => add(input.files);
       ['dragenter', 'dragover'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.add('over'); }));
       ['dragleave', 'drop'].forEach(ev => drop.addEventListener(ev, e => { e.preventDefault(); drop.classList.remove('over'); }));
       drop.addEventListener('drop', e => add(e.dataTransfer.files));
-      $('kList').onclick = e => { const i = e.target.dataset.i; if(i != null){ pending.splice(+i, 1); renderList().then(() => $('kNewBox').scrollIntoView({block:'nearest'})); } };
-      $('kNotes').oninput = e => custom = e.target.value;
-    }else{
-      $('kCats').onclick = e => { const b = e.target.closest('.p-chip'); if(!b) return; topic = topic === b.dataset.c ? null : b.dataset.c; custom = '';
-        $('kCats').querySelectorAll('.p-chip').forEach(x => { const on = x.dataset.c === topic; x.classList.toggle('on', on); x.setAttribute('aria-checked', on); }); $('kTopic').value = ''; };
-      $('kTopic').oninput = e => { custom = e.target.value; if(custom.trim() && topic){ topic = null; $('kCats').querySelectorAll('.p-chip').forEach(b => { b.classList.remove('on'); b.setAttribute('aria-checked', 'false'); }); } };
-      $('kTopic').onkeydown = e => { if(e.key === 'Enter') create(); };
+      $('kList').onclick = e => { const i = e.target.dataset.i; if(i != null){ pending.splice(+i, 1); back(); } };
     }
+    $('kNotes').oninput = e => custom = e.target.value;
     $('kCreate').onclick = create;
-    if($('kCancel')) $('kCancel').onclick = () => { formOpen = false; pending = []; custom = ''; topic = null; renderList(); };
+    if($('kCancel')) $('kCancel').onclick = () => { formOpen = false; pending = []; custom = ''; ctopic = ''; topic = null; renderList(); };
     }
     if($('kToNew')) $('kToNew').onclick = () => { formOpen = true; renderList().then(() => { const b = $('kNewBox'); if(b) b.scrollIntoView({behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'auto' : 'smooth', block:'start'}); }); };
     if($('kDueAll')) $('kDueAll').onclick = () => {
@@ -323,14 +320,13 @@
   }
 
   async function create(){
-    const msg = $('kMsg'), isCat = mode === 'topic' && !!topic, t = mode === 'topic' ? (topic || custom).trim() : '', notes = mode === 'upload' ? custom.trim() : '';
-    if(mode === 'upload' && !pending.length && !notes){ msg.textContent = 'Lade mindestens eine Datei hoch oder füge Text ein.'; return; }
-    if(mode === 'topic' && !t){ msg.textContent = 'Wähle ein Thema oder gib ein eigenes ein.'; return; }
+    const msg = $('kMsg'), isCat = !!topic, t = (topic || ctopic).trim(), notes = custom.trim(), hasFiles = canUpload() && pending.length > 0;
+    if(!t && !hasFiles && !notes){ msg.textContent = 'Wähle ein Thema, gib ein eigenes ein oder lade Unterlagen hoch.'; return; }
     const L = loader(sec, 'Kurs wird erstellt');
     try{
       // 1. Unterlagen hochladen – Restzeit aus der gemessenen Geschwindigkeit
-      if(mode === 'upload' && pending.length && !canUpload()) throw new Error('Eigene Lerndateien hochladen gibt es nur mit Pro.');
-      const files = mode === 'upload' ? await expand(pending) : [];
+      if(pending.length && !canUpload()) throw new Error('Eigene Lerndateien hochladen gibt es nur mit Pro.');
+      const files = hasFiles ? await expand(pending) : [];
       if(files.length > MAX_FILES) throw new Error('In deinen Dateien stecken ' + files.length + ' einzelne Dateien (z. B. Seiten aus GoodNotes) – höchstens ' + MAX_FILES + ' pro Kurs. Exportiere die Notiz als eine PDF.');
       const total = files.reduce((n, f) => n + f.size, 0), up = [];
       const mb = total / 1048576, genSec = Math.min(170, Math.round(t ? 25 : 30 + mb * 6 + files.length * 4));   // geschätzte Dauer der Erstellung
@@ -354,7 +350,7 @@
         rules: (j.rules || []).map(r => ({id: uid(), title: r.title, text: r.text, example: r.example || ''})),
         flashcards: j.flashcards.map(c => ({id: uid(), front: c.front, back: c.back, box: 0, due: 0}))});
       await save(k);
-      pending = []; custom = ''; topic = null; formOpen = false;
+      pending = []; custom = ''; ctopic = ''; topic = null; formOpen = false;
       view = {name:'kurs', id:k.id, tab:'pfad'}; route();
     }catch(e){ renderList(e.message || 'Das hat nicht geklappt. Bitte nochmal versuchen.').then(() => { const m = $('kMsg'); if(m) m.scrollIntoView({block:'center'}); }); }   // Fehlermeldung immer sichtbar machen
     finally{ L.stop(); }
@@ -913,7 +909,7 @@
   function renderPodcast(k, body){
     const pod = k.podcast, hosts = hostsOf(pod), hostNames = hosts.map(h => h.name).join(' & ');
     ttsHosts = hosts.map(h => ({name: h.name, gender: h.gender}));
-    let calm = false; try{ calm = sessionStorage.getItem('regelheft-pod-calm') === '1'; }catch(e){}
+    let calm = false;   // Einschlaf-Version wurde entfernt
     const key = () => k.id + ':' + (calm ? 'calm' : 'normal');
     const total = pod.lines.reduce((n, l) => n + l.text.length, 0) || 1, starts = [];
     pod.lines.reduce((n, l) => (starts.push(n / total), n + l.text.length), 0);
@@ -924,15 +920,9 @@
       body.innerHTML =
         '<div class="pc-player' + (calm ? ' night' : '') + '">' +
           '<div class="pc-head"><div class="pc-cover" aria-hidden="true">' + (calm ? icon('moon', 30) : icon('headphones', 30)) + '</div><div><h3>' + esc(pod.title) + '</h3><p>' + esc(hostNames) + ' · ' + (calm ? 'Einschlaf-Version' : 'Normale Version') + ' · ca. ' + Math.max(1, Math.round(total / (calm ? 650 : 850))) + ' min</p></div></div>' +
-          '<div class="pc-seg" role="radiogroup" aria-label="Version"><button type="button" role="radio" aria-checked="' + !calm + '" data-m="0" class="' + (calm ? '' : 'on') + '">' + icon('headphones', 16) + 'Normal</button><button type="button" role="radio" aria-checked="' + calm + '" data-m="1" class="' + (calm ? 'on' : '') + '">' + icon('moon', 16) + 'Zum Einschlafen</button></div>' +
           '<div id="pcCtl"></div>' +
         '</div>' +
-        '<details class="pc-script"><summary>Mitlesen</summary><div id="pcLines">' + pod.lines.map((l, i) => '<button type="button" class="pc-line ' + (l.speaker === hosts[1].name ? 'max' : 'lena') + '" data-i="' + i + '"><b>' + esc(l.speaker) + '</b><span>' + esc(l.text) + '</span></button>').join('') + '</div></details>';
-      body.querySelector('.pc-seg').onclick = e => {
-        const b = e.target.closest('[data-m]'); if(!b || (b.dataset.m === '1') === calm) return;
-        calm = b.dataset.m === '1'; try{ sessionStorage.setItem('regelheft-pod-calm', calm ? '1' : '0'); }catch(e){}
-        draw();
-      };
+        '<details class="pc-script"><summary><span class="pc-sum-t">Mitlesen</span><span class="pc-sum-now" id="pcNow"></span></summary><div id="pcLines">' + pod.lines.map((l, i) => '<button type="button" class="pc-line ' + (l.speaker === hosts[1].name ? 'max' : 'lena') + '" data-i="' + i + '"><b>' + esc(l.speaker) + '</b><span>' + esc(l.text) + '</span></button>').join('') + '</div></details>';
       if(blob) setup(blob); else showRecord();
     }
     function showRecord(err){
@@ -956,12 +946,9 @@
       player = {audio, timer:null, end:null};
       $('pcCtl').innerHTML =
         '<div class="pc-row"><button type="button" class="pc-b" id="pcBk" aria-label="15 Sekunden zurück">' + icon('rotate', 16) + '15</button><button type="button" class="pc-play" id="pcPlay" aria-label="Abspielen">' + icon('play', 24, true) + '</button><button type="button" class="pc-b" id="pcFw" aria-label="15 Sekunden vor">15' + icon('rotate-cw', 16) + '</button>' +
-        '<select class="pc-sel" id="pcRate" aria-label="Geschwindigkeit"><option value="0.85">0,85×</option><option value="1" selected>1×</option><option value="1.15">1,15×</option><option value="1.3">1,3×</option></select></div>' +
+        '</div>' +
         '<div class="pc-seek"><span id="pcCur">0:00</span><input type="range" id="pcPos" min="0" max="1000" value="0" aria-label="Position"><span id="pcDur">0:00</span></div>' +
-        '<div class="pc-row pc-sleep"><label>' + icon('timer', 16) + 'Schlaftimer <select class="pc-sel" id="pcSleep"><option value="0">Aus</option><option value="10">10 min</option><option value="20">20 min</option><option value="30"' + (calm ? ' selected' : '') + '>30 min</option><option value="45">45 min</option><option value="60">60 min</option><option value="end">Ende der Folge</option></select></label>' +
-        '<label><input type="checkbox" id="pcLoop"' + (calm ? ' checked' : '') + '> ' + icon('repeat', 16) + 'Wiederholen</label>' +
-        '<button type="button" class="pc-b" id="pcDark">' + icon('monitor', 16) + 'Bildschirm dunkel</button><button type="button" class="pc-b" id="pcRedo" title="Aufnahme löschen und neu erstellen">' + icon('rotate-cw', 16) + 'Neu</button></div>' +
-        '<p class="pc-small" id="pcSleepT"></p>';
+        '';
       const play = $('pcPlay'), pos = $('pcPos');
       const ui = () => {
         if(!play.isConnected) return;
@@ -970,7 +957,11 @@
         if(audio.duration) pos.value = Math.round(audio.currentTime / audio.duration * 1000);
         const f = audio.duration ? audio.currentTime / audio.duration : 0; let cur = 0;
         while(cur + 1 < starts.length && starts[cur + 1] <= f) cur++;
-        body.querySelectorAll('.pc-line').forEach((el, i) => el.classList.toggle('now', i === cur && audio.currentTime > 0));
+        const lines = body.querySelectorAll('.pc-line'), playing = audio.currentTime > 0;
+        lines.forEach((el, i) => el.classList.toggle('now', i === cur && playing));
+        const nw = $('pcNow'); if(nw) nw.textContent = playing && pod.lines[cur] ? pod.lines[cur].speaker + ': ' + pod.lines[cur].text : '';
+        if(playing && lines[cur] && lines[cur].dataset.shown !== '1'){ lines.forEach(el => delete el.dataset.shown); lines[cur].dataset.shown = '1';
+          const det = body.querySelector('.pc-script'); if(det && det.open){ const box = $('pcLines'), el = lines[cur]; if(box && box.scrollHeight > box.clientHeight) box.scrollTop = el.offsetTop - box.clientHeight / 3; } }
         const nt = $('pcNightT'); if(nt) nt.textContent = player && player.end ? 'Schlaftimer: noch ' + fmt(Math.max(0, (player.end - Date.now()) / 1000)) : '';
       };
       ['timeupdate', 'play', 'pause', 'loadedmetadata', 'ended'].forEach(ev => audio.addEventListener(ev, ui));
@@ -978,39 +969,8 @@
       play.onclick = () => audio.paused ? audio.play() : audio.pause();
       $('pcBk').onclick = () => audio.currentTime = Math.max(0, audio.currentTime - 15);
       $('pcFw').onclick = () => audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15);
-      $('pcRate').onchange = e => audio.playbackRate = +e.target.value;
       pos.oninput = () => { if(audio.duration) audio.currentTime = pos.value / 1000 * audio.duration; };
-      $('pcLoop').onchange = e => audio.loop = e.target.checked;
-      $('pcRedo').onclick = async () => { if(!await RH.confirm({title:'Neu aufnehmen?', text:'Die gespeicherte Aufnahme wird gelöscht und neu erstellt.', ok:'Neu aufnehmen'})) return; await db.delAudio(key()).catch(() => {}); draw(); };
       $('pcLines').onclick = e => { const l = e.target.closest('.pc-line'); if(!l || !audio.duration) return; audio.currentTime = starts[+l.dataset.i] * audio.duration; audio.play(); };
-      // Schlaftimer: läuft ab dem Abspielen, in der letzten Minute wird es leiser
-      function sleep(v){
-        clearInterval(player.timer); player.end = null; audio.volume = 1; $('pcSleepT').textContent = '';
-        if(v === '0') return;
-        if(v === 'end'){ audio.loop = false; $('pcLoop').checked = false; $('pcSleepT').textContent = 'Stoppt am Ende der Folge.'; return; }
-        if(audio.paused){
-          $('pcSleepT').textContent = 'Schlaftimer: ' + v + ' min ab Start · wird am Ende leiser';
-          audio.addEventListener('play', () => { if(player && $('pcSleep') && $('pcSleep').value === v && !player.end) sleep(v); }, {once:true});
-          return;
-        }
-        player.end = Date.now() + v * 60000;
-        player.timer = setInterval(() => {
-          if(!player) return;
-          const left = (player.end - Date.now()) / 1000;
-          if($('pcSleepT')) $('pcSleepT').textContent = 'Schlaftimer: noch ' + fmt(Math.max(0, left)) + ' · wird am Ende leiser';
-          if(left <= 60) audio.volume = Math.max(0, left / 60);
-          if(left <= 0){ audio.pause(); audio.volume = 1; clearInterval(player.timer); player.end = null; if($('pcSleepT')) $('pcSleepT').textContent = 'Gute Nacht'; const n = $('pcNight'); if(n) n.remove(); }
-        }, 1000);
-      }
-      $('pcSleep').onchange = e => sleep(e.target.value);
-      if(calm) sleep('30');
-      $('pcDark').onclick = () => {
-        if(audio.paused) audio.play();
-        const n = document.createElement('div'); n.id = 'pcNight'; n.setAttribute('role', 'button'); n.tabIndex = 0;
-        n.innerHTML = '<div aria-hidden="true">' + icon('moon', 56) + '</div><p id="pcNightT"></p><small>Tippen zum Beenden</small>';
-        n.onclick = () => n.remove(); n.onkeydown = e => { if(e.key === 'Enter' || e.key === 'Escape') n.remove(); };
-        document.body.appendChild(n); n.focus(); ui();
-      };
       if('mediaSession' in navigator){
         navigator.mediaSession.metadata = new MediaMetadata({title: pod.title, artist: 'Regelheft · ' + (calm ? 'Zum Einschlafen' : hostNames), album: k.title});
         navigator.mediaSession.setActionHandler('play', () => audio.play());
