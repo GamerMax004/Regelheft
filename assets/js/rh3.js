@@ -62,7 +62,7 @@
   var test = /[?&]advent=1/.test(location.search);
   var year = 2026, open = test || (day[0] === year && day[1] === 12 && day[2] >= 1 && day[2] <= 24);
   if(!open) return;
-  var today = test ? 1 : day[2], KEY = 'rh-advent-popup-' + year, DKEY = 'rh-advent-bar-' + day.join('-');
+  var today = test ? 1 : day[2], KEY = 'rh-advent-popup-' + day.join('-'), DKEY = 'rh-advent-bar-' + day.join('-');
   var seen = function(k){ try{ return localStorage.getItem(k); }catch(e){ return null; } };
   var mark = function(k){ try{ localStorage.setItem(k, '1'); }catch(e){} };
 
@@ -83,6 +83,13 @@
     requestAnimationFrame(function(){ requestAnimationFrame(function(){ back.classList.add('in'); }); });
     var go = back.querySelector('.adv-pop-go'); if(go) go.focus({preventScroll:true});
   }
+  function topBtn(){
+    if(document.querySelector('.adv-top')) return;
+    var host = document.querySelector('.top-actions'); if(!host) return setTimeout(topBtn, 400);
+    var a = document.createElement('a'); a.className = 'adv-top'; a.href = 'advent.html'; a.setAttribute('aria-label', 'Adventskalender, heute Türchen ' + today); a.title = 'Adventskalender';
+    a.innerHTML = '<svg viewBox="0 0 24 24" width="22" height="22" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="3" y="8" width="18" height="13" rx="2"/><path d="M12 8v13M3 12h18M12 8c-2.5 0-4.5-1-4.5-2.7S9 3 10.5 3.6 12 6 12 8zm0 0c2.5 0 4.5-1 4.5-2.7S15 3 13.5 3.6 12 6 12 8z"/></svg><span class="adv-top-n">' + today + '</span>';
+    host.insertBefore(a, host.firstChild);
+  }
   function bar(){
     if(seen(DKEY) || document.querySelector('.adv-bar')) return;
     var host = document.querySelector('.top'); if(!host) return setTimeout(bar, 400);
@@ -93,10 +100,13 @@
   }
   RH.onConfig(function(cfg){
     if(!cfg || cfg.advent === false) return;
-    bar();
+    bar(); topBtn();
     var wait = function(){   // erst nach der News-Meldung, damit sich nichts überlagert
       if(document.querySelector('.news-overlay.open')) return setTimeout(wait, 600);
-      setTimeout(popup, 500);
+      if(seen(KEY) && !test) return;   // pro Tag einmal
+      var show = function(){ setTimeout(popup, 400); };
+      try{ RH.api('/api/advent/state').then(function(st){ var done = (st && st.claims || []).some(function(c){ return c.day === today; }); if(done) mark(KEY); else show(); }).catch(show); }
+      catch(e){ show(); }
     };
     wait();
   });
