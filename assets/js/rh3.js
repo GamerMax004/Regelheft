@@ -100,7 +100,7 @@
   }
   RH.onConfig(function(cfg){
     if(!cfg || cfg.advent === false) return;
-    bar(); topBtn();
+    topBtn();   // die frühere Hinweisleiste unter der Kopfzeile wurde entfernt
     var wait = function(){   // erst nach der News-Meldung, damit sich nichts überlagert
       if(document.querySelector('.news-overlay.open')) return setTimeout(wait, 600);
       if(seen(KEY) && !test) return;   // pro Tag einmal
