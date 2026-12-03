@@ -211,3 +211,13 @@ html[data-heft="on"] .searchbar{ border:0 !important; box-shadow:none !important
 .adv-top{ position:relative; display:inline-grid; place-items:center; width:44px; height:44px; border-radius:14px; color:#fff; text-decoration:none; background:linear-gradient(140deg,#2f6b4f,#153d2e); box-shadow:0 2px 8px -2px rgba(21,61,46,.5); flex:none; }
 .adv-top .adv-top-n{ position:absolute; top:-5px; right:-5px; min-width:20px; height:20px; padding:0 4px; box-sizing:border-box; border-radius:10px; background:#d9402f; color:#fff3c9; font-size:.72rem; font-weight:800; display:grid; place-items:center; line-height:1; }
 @media (prefers-reduced-motion:no-preference){ .adv-top{ animation:advPulse 3.2s ease-in-out infinite; } @keyframes advPulse{ 0%,88%,100%{ transform:none; } 94%{ transform:rotate(-8deg) scale(1.06); } } }
+
+/* ---------- Startseite: Leisten auf die Kanten der Kopfzeile ausrichten, Kopfzeile etwas tiefer ---------- */
+.top{ padding-top:calc(var(--rh-sat) + 12px) !important; padding-bottom:10px; }
+.adv-bar{ display:none !important; }
+@media (min-width:700px){
+  html:not([data-heft="on"]) .searchbar, html[data-heft="on"] .searchbar,
+  html:not([data-heft="on"]) .filterbar, html[data-heft="on"] .filterbar{ padding-inline:calc(max(var(--rh-gut), var(--rh-sal)) + 20px) !important; }
+}
+/* Zweite Leiste (Eintrag einreichen / Ansicht / Filter): ohne Streifen, die Knöpfe stehen frei */
+html:not([data-heft="on"]) .filterbar, html[data-heft="on"] .filterbar{ background:transparent !important; border:0 !important; box-shadow:none !important; }
