@@ -206,3 +206,8 @@ html[data-heft="on"] .searchbar{ border:0 !important; box-shadow:none !important
 .adv-bar-n{ display:grid; place-items:center; flex:none; width:32px; height:32px; border-radius:9px; background:#c93a2b; color:#fff3c9; font-weight:800; }
 .adv-bar button{ flex:none; width:36px; height:36px; border-radius:50%; border:0; background:transparent; color:var(--muted,#566); font-size:1.3rem; line-height:1; cursor:pointer; }
 
+
+/* Adventskalender: feste Schaltfläche in der Kopfzeile (1.–24. Dezember) */
+.adv-top{ position:relative; display:inline-grid; place-items:center; width:44px; height:44px; border-radius:14px; color:#fff; text-decoration:none; background:linear-gradient(140deg,#2f6b4f,#153d2e); box-shadow:0 2px 8px -2px rgba(21,61,46,.5); flex:none; }
+.adv-top .adv-top-n{ position:absolute; top:-5px; right:-5px; min-width:20px; height:20px; padding:0 4px; box-sizing:border-box; border-radius:10px; background:#d9402f; color:#fff3c9; font-size:.72rem; font-weight:800; display:grid; place-items:center; line-height:1; }
+@media (prefers-reduced-motion:no-preference){ .adv-top{ animation:advPulse 3.2s ease-in-out infinite; } @keyframes advPulse{ 0%,88%,100%{ transform:none; } 94%{ transform:rotate(-8deg) scale(1.06); } } }
