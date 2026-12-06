@@ -966,6 +966,26 @@
         ? [{id: 'p0', legacy: true, name: k.podcast.title || 'Folge 1', title: k.podcast.title || '', hosts: k.podcast.hosts, lines: k.podcast.lines, created: k.created || Date.now()}] : [];
     return k.podcasts;
   }
+  /* Sprecher: Namen aus einem Pool oder eigene Namen (pro Konto im Browser gespeichert). Das Geschlecht bestimmt die Stimme. */
+  const POOL = {
+    f: ['Lena', 'Anna', 'Mia', 'Sophie', 'Emma', 'Laura', 'Julia', 'Hannah', 'Lea', 'Marie', 'Clara', 'Nina', 'Sarah', 'Lisa', 'Jana', 'Paula', 'Ella', 'Lina', 'Emily', 'Johanna'],
+    m: ['Max', 'Tom', 'Paul', 'Felix', 'Jonas', 'Leon', 'Lukas', 'Ben', 'Noah', 'Elias', 'David', 'Simon', 'Jakob', 'Niklas', 'Moritz', 'Tim', 'Julian', 'Finn', 'Luca', 'Anton']
+  };
+  const ownKey = () => 'regelheft-sprecher-' + ((RH.user() && RH.user().username) || 'gast');
+  const ownHosts = () => { try{ return (JSON.parse(localStorage.getItem(ownKey())) || []).filter(h => h && h.name && (h.gender === 'f' || h.gender === 'm')); }catch(e){ return []; } };
+  const setOwnHosts = l => { try{ localStorage.setItem(ownKey(), JSON.stringify(l.slice(0, 40))); }catch(e){} };
+  const hVal = h => h ? h.gender + ':' + h.name : '';
+  const hParse = v => { const m = /^([fm]):(.+)$/.exec(v || ''); return m ? {gender: m[1], name: m[2]} : null; };
+  const reEsc = t => t.replace(/[.*+?^${}()|[\]\\]/g, '\\$&');
+  // Sprecher einer Folge austauschen: Sprecherzeilen und Anreden im Text („Danke, Lena!“) werden mit umbenannt
+  function renameHosts(p, wanted){
+    const old = hostsOf(p), nh = old.map((h, i) => wanted[i] ? {name: wanted[i].name, gender: wanted[i].gender, role: h.role} : h);
+    const map = {}; old.forEach((h, i) => { map[h.name] = nh[i].name; });
+    const re = new RegExp('(^|[^\\p{L}])(' + old.map(h => reEsc(h.name)).join('|') + ')(?=$|[^\\p{L}])', 'gu');
+    p.lines = p.lines.map(l => ({speaker: map[l.speaker] || l.speaker, text: l.text.replace(re, (m, pre, n) => pre + map[n])}));
+    p.hosts = nh;
+  }
+
   // Mitlesen: jedes Wort in einem eigenen <span>, damit das gerade gesprochene fett werden kann
   const tokensOf = t => String(t).split(/(\s+)/).filter(x => x !== '');
   const wordsHtml = (t, on) => { let w = -1; return tokensOf(t).map(x => /^\s+$/.test(x) ? x : (++w, '<span class="pc-w' + (w === on ? ' on' : '') + '">' + esc(x) + '</span>')).join(''); };
@@ -978,6 +998,46 @@
     let mode = sel ? 'play' : 'new', recErr = null;
     const seg = (name, opts) => '<div class="pc-seg k-seg" role="radiogroup" data-k="' + name + '">' + opts.map(o => '<button type="button" role="radio" data-v="' + o.v + '" aria-checked="' + !!o.on + '" class="' + (o.on ? 'on' : '') + '"' + (o.off ? ' disabled title="' + esc(o.off) + '"' : '') + '>' + o.l + '</button>').join('') + '</div>';
     const segPick = (g, fn) => g.onclick = e => { const b = e.target.closest('[data-v]'); if(!b || b.disabled) return; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); fn(b.dataset.v); };
+
+    /* ---- Sprecher wählen: Pool, eigene Namen, eigenen Namen erstellen ---- */
+    // st.h = [Sprecher 1, Sprecher 2] (null = zufällig), st.og = Geschlecht für einen neuen eigenen Namen
+    function hostPicker(st, random, labels){
+      const own = ownHosts();
+      const opt = (h, cur) => '<option value="' + esc(hVal(h)) + '"' + (cur && hVal(cur) === hVal(h) ? ' selected' : '') + '>' + esc(h.name) + '</option>';
+      const one = i => { const cur = st.h[i], known = !cur || own.concat(POOL.f.map(n => ({name:n, gender:'f'})), POOL.m.map(n => ({name:n, gender:'m'}))).some(h => hVal(h) === hVal(cur));
+        return '<div class="pc-host"><label class="k-lbl" for="pcH' + i + '">' + labels[i] + '</label><select class="pc-input" id="pcH' + i + '">' +
+          (random ? '<option value=""' + (cur ? '' : ' selected') + '>Zufällig</option>' : '') + (known ? '' : opt(cur, cur)) +
+          (own.length ? '<optgroup label="Deine Namen">' + own.map(h => opt(h, cur)).join('') + '</optgroup>' : '') +
+          '<optgroup label="Frauenstimme">' + POOL.f.map(n => opt({name:n, gender:'f'}, cur)).join('') + '</optgroup>' +
+          '<optgroup label="Männerstimme">' + POOL.m.map(n => opt({name:n, gender:'m'}, cur)).join('') + '</optgroup>' +
+          '<option value="__new">＋ Eigenen Namen erstellen …</option></select></div>'; };
+      return '<div class="pc-hosts">' + one(0) + one(1) + '</div>' +
+        '<div class="pc-own' + (st.ownOpen ? '' : ' is-hidden') + '" id="pcOwn"><span class="k-lbl">Eigenen Namen erstellen</span>' +
+          '<div class="pc-own-row"><input class="pc-input" id="pcOwnName" maxlength="20" placeholder="z. B. Oma Rosi" aria-label="Name">' +
+          seg('og', [{v:'f', l:'Frauenstimme', on: st.og !== 'm'}, {v:'m', l:'Männerstimme', on: st.og === 'm'}]) + '</div>' +
+          '<div class="u-msg" id="pcOwnMsg" role="status"></div>' +
+          (own.length ? '<span class="k-lbl">Deine Namen</span><ul class="k-chips">' + own.map((h, i) => '<li>' + esc(h.name) + ' <small>' + (h.gender === 'f' ? 'Frau' : 'Mann') + '</small> <button type="button" data-own-del="' + i + '" aria-label="' + esc(h.name) + ' entfernen">×</button></li>').join('') + '</ul>' : '') +
+          '<div class="k-form-act"><button type="button" class="ai-btn ghost" id="pcOwnX">Schließen</button><button type="button" class="ai-btn" id="pcOwnOk">Name hinzufügen</button></div></div>';
+    }
+    function bindHostPicker(root, st, rerender){
+      [0, 1].forEach(i => { const s = root.querySelector('#pcH' + i); if(!s) return;
+        s.onchange = () => {
+          if(s.value === '__new'){ st.target = i; st.ownOpen = true; s.value = hVal(st.h[i]); root.querySelector('#pcOwn').classList.remove('is-hidden'); root.querySelector('#pcOwnName').focus(); return; }
+          st.h[i] = hParse(s.value);
+        }; });
+      const og = root.querySelector('.k-seg[data-k=og]'); if(og) segPick(og, v => { st.og = v; });
+      const add = () => {
+        const n = root.querySelector('#pcOwnName').value.trim().replace(/\s+/g, ' '), msg = root.querySelector('#pcOwnMsg');
+        if(!/^[\p{L}][\p{L} .'-]{0,19}$/u.test(n)){ msg.textContent = 'Bitte einen Namen mit Buchstaben eingeben (höchstens 20 Zeichen).'; return; }
+        const h = {name: n, gender: st.og === 'm' ? 'm' : 'f'}, own = ownHosts().filter(x => x.name.toLowerCase() !== n.toLowerCase());
+        setOwnHosts([h].concat(own)); st.h[st.target || 0] = h; st.ownOpen = false; rerender();
+      };
+      root.querySelector('#pcOwnOk').onclick = add;
+      root.querySelector('#pcOwnName').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); add(); } };
+      root.querySelector('#pcOwnX').onclick = () => { st.ownOpen = false; root.querySelector('#pcOwn').classList.add('is-hidden'); };
+      root.querySelectorAll('[data-own-del]').forEach(b => b.onclick = () => { const own = ownHosts(); own.splice(+b.dataset.ownDel, 1); setOwnHosts(own); st.ownOpen = true; rerender(); });
+    }
+    const sameHosts = h => h[0] && h[1] && h[0].name.toLowerCase() === h[1].name.toLowerCase();
 
     async function draw(){
       stopAudio();
@@ -1004,24 +1064,34 @@
       if(!body.isConnected) return;
       const costFor = m => c.kurs + ttsCost(m * CPM);
       const fits = LENGTHS.filter(m => costFor(m) <= left);
-      const st = {min: fits.includes(5) ? 5 : (fits[fits.length - 1] || LENGTHS[0]), name: 'Folge ' + (pods.length + 1), focus: ''};
-      main.innerHTML = '<div class="k-form pc-newep">' +
-        '<h4 class="k-form-h">Neue Podcast-Folge</h4>' +
-        '<p class="k-form-p">Die KI schreibt eine neue Folge zu diesem Kurs – mit anderem Schwerpunkt als deine bisherigen Folgen – und nimmt sie gleich auf.</p>' +
-        (err ? '<p class="pc-err">' + err + '</p>' : '') +
-        '<label class="k-lbl" for="pcName">Name der Folge</label><input class="pc-input" id="pcName" maxlength="60" value="' + esc(st.name) + '">' +
-        '<label class="k-lbl" for="pcFocus">Schwerpunkt <span>(optional)</span></label><input class="pc-input" id="pcFocus" maxlength="200" placeholder="z. B. typische Fehler, Beispiele aus dem Alltag">' +
-        '<span class="k-lbl">Länge</span>' + seg('min', LENGTHS.map(m => ({v: m, l: m + ' min', on: m === st.min, off: costFor(m) > left ? 'Zu wenig Token (' + costFor(m) + ' nötig)' : ''}))) +
-        '<p class="pc-small" id="pcCost"></p>' +
-        '<div class="k-form-act">' + (pods.length ? '<button type="button" class="ai-btn ghost" id="pcNewX">Abbrechen</button>' : '') + '<button type="button" class="ai-btn" id="pcNewGo"' + (fits.length ? '' : ' disabled') + '>Folge erstellen</button></div></div>';
-      const upd = () => { const el = $('pcCost'); if(!el) return;
-        el.innerHTML = !fits.length ? 'Du hast noch ' + left + ' Token – für eine Folge brauchst du mindestens ' + costFor(LENGTHS[0]) + '. <a class="link" href="pro.html">Mehr Token</a>'
-          : billing ? 'Kostet ca. <b>' + costFor(st.min) + ' Token</b> (Skript ' + c.kurs + ' + Aufnahme ' + ttsCost(st.min * CPM) + ')' + (isFinite(left) ? ' · du hast ' + left + ' Token' : '') + '. Längere Folgen kosten mehr.' : '';
-        $('pcNewGo').textContent = 'Folge erstellen' + (billing && fits.length ? ' · ' + costFor(st.min) + ' Token' : ''); };
-      upd();
-      segPick(main.querySelector('.k-seg'), v => { st.min = +v; upd(); });
-      if($('pcNewX')) $('pcNewX').onclick = () => { mode = 'play'; draw(); };
-      $('pcNewGo').onclick = () => { st.name = $('pcName').value.trim() || st.name; st.focus = $('pcFocus').value.trim(); createEpisode(st); };
+      const st = {min: fits.includes(5) ? 5 : (fits[fits.length - 1] || LENGTHS[0]), name: 'Folge ' + (pods.length + 1), focus: '', h: [null, null], og: 'f', ownOpen: false};
+      const grab = () => { if($('pcName')){ st.name = $('pcName').value; st.focus = $('pcFocus').value; } };
+      function render(msg){
+        main.innerHTML = '<div class="k-form pc-newep">' +
+          '<h4 class="k-form-h">Neue Podcast-Folge</h4>' +
+          '<p class="k-form-p">Die KI schreibt eine neue Folge zu diesem Kurs – mit anderem Schwerpunkt als deine bisherigen Folgen – und nimmt sie gleich auf.</p>' +
+          (msg ? '<p class="pc-err">' + msg + '</p>' : '') +
+          '<label class="k-lbl" for="pcName">Name der Folge</label><input class="pc-input" id="pcName" maxlength="60" value="' + esc(st.name) + '">' +
+          '<label class="k-lbl" for="pcFocus">Schwerpunkt <span>(optional)</span></label><input class="pc-input" id="pcFocus" maxlength="200" placeholder="z. B. typische Fehler, Beispiele aus dem Alltag" value="' + esc(st.focus) + '">' +
+          hostPicker(st, true, ['Sprecher 1', 'Sprecher 2']) +
+          '<span class="k-lbl">Länge</span>' + seg('min', LENGTHS.map(m => ({v: m, l: m + ' min', on: m === st.min, off: costFor(m) > left ? 'Zu wenig Token (' + costFor(m) + ' nötig)' : ''}))) +
+          '<p class="pc-small" id="pcCost"></p>' +
+          '<div class="k-form-act">' + (pods.length ? '<button type="button" class="ai-btn ghost" id="pcNewX">Abbrechen</button>' : '') + '<button type="button" class="ai-btn" id="pcNewGo"' + (fits.length ? '' : ' disabled') + '>Folge erstellen</button></div></div>';
+        const upd = () => { const el = $('pcCost'); if(!el) return;
+          el.innerHTML = !fits.length ? 'Du hast noch ' + left + ' Token – für eine Folge brauchst du mindestens ' + costFor(LENGTHS[0]) + '. <a class="link" href="pro.html">Mehr Token</a>'
+            : billing ? 'Kostet ca. <b>' + costFor(st.min) + ' Token</b> (Skript ' + c.kurs + ' + Aufnahme ' + ttsCost(st.min * CPM) + ')' + (isFinite(left) ? ' · du hast ' + left + ' Token' : '') + '. Längere Folgen kosten mehr.' : '';
+          $('pcNewGo').textContent = 'Folge erstellen' + (billing && fits.length ? ' · ' + costFor(st.min) + ' Token' : ''); };
+        upd();
+        segPick(main.querySelector('.k-seg[data-k=min]'), v => { st.min = +v; upd(); });
+        bindHostPicker(main, st, () => { grab(); render(); });
+        if($('pcNewX')) $('pcNewX').onclick = () => { mode = 'play'; draw(); };
+        $('pcNewGo').onclick = () => {
+          grab(); st.name = st.name.trim() || 'Folge ' + (pods.length + 1); st.focus = st.focus.trim();
+          if(sameHosts(st.h)) return render('Die beiden Sprecher brauchen verschiedene Namen.');
+          createEpisode(st);
+        };
+      }
+      render(err);
     }
     async function createEpisode(st){
       const main = $('pcMain'), L = loader(main, '', true), recSecs = Math.ceil(Math.ceil(st.min * CPM / 1500) / 3) * 40;
@@ -1038,6 +1108,7 @@
         const pc = j.podcast || {}, lines = (pc.lines || []).filter(l => l && l.speaker && l.text);
         if(lines.length < 2) throw new Error('Diesmal kam kein Skript zurück. Bitte nochmal versuchen.');
         p = {id: 'p' + uid(), name: st.name, title: pc.title || st.name, hosts: pc.hosts, lines: trimTo(lines, st.min * CPM * 1.1), created: Date.now()};
+        if(st.h[0] || st.h[1]) renameHosts(p, st.h);   // gewählte Sprecher statt der zufälligen
         pods.push(p); sel = p; k.podSel = p.id; mode = 'play'; await save(k);
         ttsHosts = hostsOf(p).map(h => ({name: h.name, gender: h.gender}));
         const blob = await record(p.lines, false, () => {});
@@ -1060,13 +1131,39 @@
           '<div class="pc-head"><div class="pc-cover" aria-hidden="true">' + icon('headphones', 30) + '</div><div><h3>' + esc(pod.name) + '</h3><p>' + (pod.title && pod.title !== pod.name ? esc(pod.title) + ' · ' : '') + esc(hostNames) + ' · ca. ' + minsOf(lines) + ' min</p></div></div>' +
           '<div id="pcCtl"></div>' +
         '</div>' +
-        '<div class="pc-ep-act"><button type="button" class="k-c-act" id="pcRen">Umbenennen</button>' + (blob ? '<button type="button" class="k-c-act" id="pcReRec">Neu aufnehmen</button>' : '') + (pods.length > 1 ? '<button type="button" class="k-c-del" id="pcDel">Folge löschen</button>' : '') + '</div>' +
-        '<div class="pc-ren is-hidden" id="pcRenBox"><input class="pc-input" id="pcRenIn" maxlength="60" value="' + esc(pod.name) + '" aria-label="Neuer Name"><button type="button" class="ai-btn" id="pcRenOk">Speichern</button></div>' +
+        '<div class="pc-ep-act"><button type="button" class="k-c-act" id="pcRen" aria-expanded="false" aria-controls="pcEdit">Bearbeiten</button>' + (blob ? '<button type="button" class="k-c-act" id="pcReRec">Neu aufnehmen</button>' : '') + (pods.length > 1 ? '<button type="button" class="k-c-del" id="pcDel">Folge löschen</button>' : '') + '</div>' +
+        '<div class="k-form pc-edit is-hidden" id="pcEdit"></div>' +
         '<details class="pc-script"><summary><span class="pc-sum-t">Mitlesen</span><span class="pc-sum-now" id="pcNow"></span></summary><div id="pcLines">' +
           lines.map((l, i) => '<button type="button" class="pc-line ' + (l.speaker === hosts[1].name ? 'max' : 'lena') + '" data-i="' + i + '"><b>' + esc(l.speaker) + '</b><span>' + wordsHtml(l.text, -1) + '</span></button>').join('') + '</div></details>';
-      $('pcRen').onclick = () => { $('pcRenBox').classList.toggle('is-hidden'); $('pcRenIn').focus(); $('pcRenIn').select(); };
-      const ren = () => { const v = $('pcRenIn').value.trim(); if(!v) return; pod.name = v; save(k); draw(); };
-      $('pcRenOk').onclick = ren; $('pcRenIn').onkeydown = e => { if(e.key === 'Enter') ren(); };
+      // Bearbeiten: Name der Folge und Sprecher
+      const ed = {name: pod.name, h: hosts.map(h => ({name: h.name, gender: h.gender})), og: 'f', ownOpen: false};
+      const edBox = $('pcEdit');
+      function editRender(msg){
+        edBox.innerHTML = '<h4 class="k-form-h">Folge bearbeiten</h4>' + (msg ? '<p class="pc-err">' + msg + '</p>' : '') +
+          '<label class="k-lbl" for="pcRenIn">Name der Folge</label><input class="pc-input" id="pcRenIn" maxlength="60" value="' + esc(ed.name) + '">' +
+          hostPicker(ed, false, hosts.map((h, i) => 'Sprecher ' + (i + 1) + (h.role ? ' <span>(' + esc(h.role) + ')</span>' : ''))) +
+          (blob ? '<p class="pc-small">Wenn du die Sprecher änderst, muss die Folge neu aufgenommen werden.</p>' : '') +
+          '<div class="k-form-act"><button type="button" class="ai-btn ghost" id="pcEdX">Abbrechen</button><button type="button" class="ai-btn" id="pcEdOk">Speichern</button></div>';
+        const grab = () => { ed.name = $('pcRenIn').value; };
+        bindHostPicker(edBox, ed, () => { grab(); editRender(); });
+        $('pcRenIn').onkeydown = e => { if(e.key === 'Enter'){ e.preventDefault(); $('pcEdOk').click(); } };
+        $('pcEdX').onclick = () => { edBox.classList.add('is-hidden'); $('pcRen').setAttribute('aria-expanded', 'false'); };
+        $('pcEdOk').onclick = async () => {
+          grab(); const name = ed.name.trim();
+          if(!name) return editRender('Bitte einen Namen für die Folge eingeben.');
+          if(sameHosts(ed.h)) return editRender('Die beiden Sprecher brauchen verschiedene Namen.');
+          const changed = ed.h.some((h, i) => hVal(h) !== hVal({name: hosts[i].name, gender: hosts[i].gender}));
+          if(changed && blob && !await RH.confirm({title:'Sprecher ändern?', text:'Die bisherige Aufnahme von „' + pod.name + '“ wird gelöscht. Danach nimmst du die Folge mit den neuen Stimmen neu auf.', ok:'Ändern'})) return;
+          pod.name = name;
+          if(changed){ renameHosts(pod, ed.h); stopAudio(); await db.delAudio(audioKey(k, pod)).catch(() => {}); }
+          save(k); RH.toast && RH.toast('Gespeichert'); draw();
+        };
+      }
+      $('pcRen').onclick = () => {
+        const open = edBox.classList.contains('is-hidden');
+        if(open){ editRender(); edBox.classList.remove('is-hidden'); $('pcRenIn').focus(); $('pcRenIn').select(); } else edBox.classList.add('is-hidden');
+        $('pcRen').setAttribute('aria-expanded', open);
+      };
       if($('pcReRec')) $('pcReRec').onclick = async () => { stopAudio(); await db.delAudio(audioKey(k, pod)).catch(() => {}); draw(); };
       if($('pcDel')) $('pcDel').onclick = async () => {
         if(!await RH.confirm({title:'Folge löschen?', text:'„' + pod.name + '“ wird mit Skript und Aufnahme aus dem Kurs entfernt.', ok:'Löschen', danger:true})) return;

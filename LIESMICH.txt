@@ -154,3 +154,7 @@ NEU (15.11.2026): „Meine Kurse“ als eigene Seite
   erstellen und hängt sie an den Pfad an (plus neue Karteikarten ohne Doppelte). Kostet den Kurs-Preis.
 - Kein neuer Worker nötig: beides nutzt die vorhandenen Pfade /api/kurs und /api/tts.
 - Hochladen: kurse.html, assets/js/kurse.js, assets/css/kurse.css.
+- Podcast-Sprecher (06.12.2026, Nachtrag): Bei „Neue Folge“ und unter „Bearbeiten“ wählt man die zwei Sprecher aus einem Pool
+  (20 Frauen-, 20 Männernamen; das Geschlecht bestimmt die Stimme) oder erstellt eigene Namen („＋ Eigenen Namen erstellen …“).
+  Eigene Namen werden im Browser pro Konto gespeichert. Beim Ändern werden Sprecher und Anreden im Skript umbenannt; eine
+  vorhandene Aufnahme muss dann neu aufgenommen werden. „Bearbeiten“ ersetzt das fehlerhafte „Umbenennen“.

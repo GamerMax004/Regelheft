@@ -525,8 +525,17 @@ main:has(#pcSec.has-tabbar) #kHero{ display:none; }
 .pc-eps-row .pc-ep-sel{ flex:1; min-width:0; min-height:44px; }
 .pc-newep .k-seg button:disabled{ opacity:.4; cursor:not-allowed; }
 .pc-ep-act{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
-.pc-ren{ display:flex; gap:8px; margin-top:8px; }
-.pc-ren .pc-input{ flex:1; min-width:0; }
+.pc-edit{ margin-top:10px; }
+/* Sprecher wählen */
+.pc-hosts{ display:grid; grid-template-columns:1fr 1fr; gap:10px; }
+.pc-host{ min-width:0; }
+.pc-host select{ width:100%; }
+@media (max-width:480px){ .pc-hosts{ grid-template-columns:1fr; } }
+.pc-own{ margin-top:10px; padding:12px; border:1px dashed var(--border); border-radius:12px; }
+.pc-own-row{ display:flex; flex-wrap:wrap; gap:8px; align-items:center; }
+.pc-own-row .pc-input{ flex:1 1 160px; width:auto; min-width:0; }
+.pc-own-row .k-seg{ flex:1 1 220px; width:auto; margin:0; }
+.pc-own .k-chips small{ color:var(--muted); }
 .pc-rec:disabled{ opacity:.5; cursor:not-allowed; }
 /* Mitlesen: das gerade gesprochene Wort ist fett */
 .pc-w{ transition:color .12s; }
