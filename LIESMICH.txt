@@ -158,3 +158,6 @@ NEU (15.11.2026): „Meine Kurse“ als eigene Seite
   (20 Frauen-, 20 Männernamen; das Geschlecht bestimmt die Stimme) oder erstellt eigene Namen („＋ Eigenen Namen erstellen …“).
   Eigene Namen werden im Browser pro Konto gespeichert. Beim Ändern werden Sprecher und Anreden im Skript umbenannt; eine
   vorhandene Aufnahme muss dann neu aufgenommen werden. „Bearbeiten“ ersetzt das fehlerhafte „Umbenennen“.
+- Token-Anzeige (06.12.2026): In „Meine Kurse“ steht das Token-Guthaben in der Übersicht (neben Serie/XP/fällig) und im Kurs
+  oben rechts (Funken-Symbol). Antippen führt zu den Tarifen. Nach jedem Verbrauch (Kurs, Karten, Folge, Aufnahme,
+  neue Einheiten) wird die Zahl neu geladen. Podcast-Längen, für die die Token nicht reichen, sind mit Schloss gesperrt.

@@ -138,8 +138,20 @@
   const dayXp = () => { const s = stats(); return s.day === today() ? s.dayXp : 0; };
   const streakNow = () => { const s = stats(); return s.last === today() || s.last === yesterday() ? s.streak : 0; };
   function drawStats(){
+    const t = $('kTokT'); if(t) t.textContent = showTok() ? tok.n : '–';
     const el = $('kStats'); if(!el) return;
-    el.innerHTML = '<span title="Tage in Folge gelernt">' + icon('flame', 17) + '<b>' + streakNow() + '</b></span><span title="Erfahrungspunkte">' + icon('zap', 17) + '<b>' + stats().xp + '</b></span>';
+    el.innerHTML = '<span title="Tage in Folge gelernt">' + icon('flame', 17) + '<b>' + streakNow() + '</b></span><span title="Erfahrungspunkte">' + icon('zap', 17) + '<b>' + stats().xp + '</b></span>' +
+      (showTok() ? '<a class="k-tok" href="pro.html" title="Deine Token – antippen für mehr" aria-label="' + tok.n + ' Token">' + icon('sparkles', 17) + '<b>' + tok.n + '</b></a>' : '');
+  }
+  /* Token-Guthaben: einmal laden, nach jedem Verbrauch neu */
+  const tok = {n: null, at: 0, p: null};
+  const showTok = () => RH.cfg().billing.enabled && tok.n != null && isFinite(tok.n);
+  function refreshTok(force){
+    if(!RH.cfg().billing.enabled || !RH.user()) return Promise.resolve(Infinity);
+    if(!force && tok.p) return tok.p;
+    if(!force && tok.n != null && Date.now() - tok.at < 30000) return Promise.resolve(tok.n);
+    return tok.p = RH.api('/api/billing/status').then(st => { tok.n = st.tokens && isFinite(st.tokens.total) ? +st.tokens.total : null; }).catch(() => {})
+      .then(() => { tok.at = Date.now(); tok.p = null; drawStats(); return tok.n == null ? Infinity : tok.n; });
   }
   // Text mit Index/Hochzahl: R_i → R<sub>i</sub>, x^2 → x<sup>2</sup>
   const fx = t => esc(t)
@@ -235,7 +247,8 @@
     const today =
       '<section class="k-today" aria-label="Heute">' +
         '<div class="k-goal">' + ring(dx / GOAL, dx + ' von ' + GOAL + ' XP heute') + '<div><small>Tagesziel</small><b>' + Math.min(dx, GOAL) + ' / ' + GOAL + ' XP</b><span>' + (dx >= GOAL ? 'Geschafft – stark!' : 'Noch ' + (GOAL - dx) + ' XP') + '</span></div></div>' +
-        '<div class="k-tstats"><div><b>' + icon('flame', 18) + st + '</b><small>' + (st === 1 ? 'Tag' : 'Tage') + ' in Folge</small></div><div><b>' + icon('zap', 18) + stats().xp + '</b><small>XP gesamt</small></div><div><b>' + icon('layers', 18) + dueAll.length + '</b><small>fällig</small></div></div>' +
+        '<div class="k-tstats"><div><b>' + icon('flame', 18) + st + '</b><small>' + (st === 1 ? 'Tag' : 'Tage') + ' in Folge</small></div><div><b>' + icon('zap', 18) + stats().xp + '</b><small>XP gesamt</small></div><div><b>' + icon('layers', 18) + dueAll.length + '</b><small>fällig</small></div>' +
+          (RH.cfg().billing.enabled ? '<a class="k-tok-t" href="pro.html" title="Mehr Token"><b>' + icon('sparkles', 18) + '<span id="kTokT">' + (showTok() ? tok.n : '–') + '</span></b><small>Token</small></a>' : '') + '</div>' +
         '<div class="k-tact">' +
           (dueAll.length ? '<button type="button" class="ai-btn" id="kDueAll">' + plural(dueAll.length, 'fällige Karte', 'fällige Karten') + ' lernen' + (dueCourses > 1 ? ' · ' + dueCourses + ' Kurse' : '') + '</button>' : '') +
           (next ? '<button type="button" class="ai-btn' + (dueAll.length ? ' ghost' : '') + '" id="kNext" data-id="' + esc(next.k.id) + '">Weiter: ' + esc(next.l.title) + '</button>' : '') +
@@ -245,7 +258,7 @@
       (list.length
         ? today + '<div class="k-sec-h"><h3 class="k-h">Deine Kurse</h3><button type="button" class="k-add-btn" id="kToNew">' + icon('plus', 16) + 'Neuer Kurs</button></div>' + courses + (showForm ? form : '')
         : '<div class="k-intro"><div class="k-intro-ic" aria-hidden="true">' + icon('library', 44) + '</div><h3>Dein erster Kurs</h3><p>Wähle Fach und Thema oder lade Unterlagen hoch – daraus entstehen ein Lernpfad, Karteikarten, Regeln, ein Test und ein Podcast.</p></div>' + form);
-    drawStats();
+    drawStats(); refreshTok();
     if(showForm){
     const back = () => renderList().then(() => { const b = $('kNewBox'); if(b) b.scrollIntoView({block:'nearest'}); });
     $('kFach').onchange = e => FACH.go(e.target.value);
@@ -345,7 +358,7 @@
       // 2. Kurs erstellen lassen – Restzeit geschätzt, Balken nähert sich dem Ende
       const steps = files.length || notes ? ['Unterlagen werden gelesen', 'Inhalte werden zusammengefasst', 'Lernpfad wird erstellt', 'Karteikarten werden geschrieben', 'Podcast wird vorbereitet'] : ['Thema wird aufbereitet', 'Lernpfad wird erstellt', 'Karteikarten werden geschrieben', 'Podcast wird vorbereitet'];
       L.estimate(genSec, upShare, steps);
-      const j = await RH.api('/api/kurs', {body:{topic: t, fach: FACH_ID, rules: t ? rulesFor(t, isCat) : [], files: up, notes}});
+      const j = await RH.api('/api/kurs', {body:{topic: t, fach: FACH_ID, rules: t ? rulesFor(t, isCat) : [], files: up, notes}}).finally(() => refreshTok(true));
       if(j.error) throw new Error(j.error);
       const k = Object.assign(j, {id: 'k' + uid(), owner: RH.user().username, fach: FACH_ID, created: Date.now(), done: {},
         rules: (j.rules || []).map(r => ({id: uid(), title: r.title, text: r.text, example: r.example || ''})),
@@ -359,10 +372,7 @@
 
   /* ---------- Token: Preise aus der Konfiguration, Guthaben vom Konto ---------- */
   const COST = () => Object.assign({kurs:40, tts:8}, (RH.cfg().billing || {}).costs || {});
-  async function tokensLeft(){
-    if(!RH.cfg().billing.enabled) return Infinity;
-    try{ const st = await RH.api('/api/billing/status'); return st.tokens && isFinite(st.tokens.total) ? +st.tokens.total : Infinity; }catch(e){ return Infinity; }
-  }
+  const tokensLeft = () => refreshTok(true);
 
   /* ---------- Ladeanzeige: feste Größe (nichts springt), Fortschritt und ca. Restzeit ---------- */
   const etaText = s => s > 90 ? 'noch ca. ' + Math.round(s / 60) + ' Min.' : s > 5 ? 'noch ca. ' + Math.ceil(s / 5) * 5 + ' Sek.' : 'gleich fertig';
@@ -414,7 +424,7 @@
       '<div class="k-tabs" role="tablist">' + Object.entries(KTABS).map(([t, l]) => '<button type="button" role="tab" data-t="' + t + '" aria-selected="' + (t === tab) + '" class="' + (t === tab ? 'on' : '') + '">' + icon(TAB_ICONS[t], 22) + '<span class="k-tl">' + l + '</span>' + (t === 'karten' && due ? '<span class="k-dot" aria-label="' + due + ' fällig">' + due + '</span>' : '') + '</button>').join('') + '</div>' +
       '<div id="kBody"></div>';
     sec.classList.add('has-tabbar');
-    drawStats();
+    drawStats(); refreshTok();
     $('kBack').onclick = () => { view = {name:'list'}; route(); };
     sec.querySelector('.k-tabs').onclick = e => { const b = e.target.closest('[data-t]'); if(b){ stopAudio(); renderKurs(k, b.dataset.t); } };
     $('kInfo').onclick = () => { stopAudio(); renderKurs(k, 'info'); };
@@ -469,7 +479,7 @@
       const had = lessonsOf(k).map(l => l.title).join('; ');
       const notes = ('WEITERFÜHRUNG des bestehenden Kurses „' + k.title + '“. Er hat schon ' + plural(k.units.length, 'Einheit', 'Einheiten') + '; diese Lektionen wurden bereits gelernt: ' + had + '.\n' +
         'Erstelle die NÄCHSTEN Einheiten des Lernpfads: neue Lektionen, die darauf aufbauen, Schritt für Schritt schwieriger werden und nichts wiederholen (Vertiefung, Anwendungen, Textaufgaben, gemischte Wiederholung).\n\nZusammenfassung des Kurses:\n' + (k.summary || '')).slice(0, 8000);
-      const j = await RH.api('/api/kurs', {body:{topic: k.title, fach: k.fach || FACH_ID, rules: (k.rules || []).map(r => ({title: r.title, category: '', text: r.text})), files: [], notes}});
+      const j = await RH.api('/api/kurs', {body:{topic: k.title, fach: k.fach || FACH_ID, rules: (k.rules || []).map(r => ({title: r.title, category: '', text: r.text})), files: [], notes}}).finally(() => refreshTok(true));
       if(j.error) throw new Error(j.error);
       const units = (j.units || []).map(u => Object.assign({}, u, {lessons: (u.lessons || []).filter(l => l.questions && l.questions.length)})).filter(u => u.lessons.length);
       if(!units.length) throw new Error('Diesmal kamen keine neuen Einheiten zurück. Bitte nochmal versuchen.');
@@ -617,7 +627,7 @@
       L.estimate(secs, 0, ['Kurs wird gelesen', 'Karten werden geschrieben', 'Karten werden geprüft']);
       try{
         const j = await RH.api('/api/karten', {body:{fach: FACH_ID, title: k.title, summary: k.summary, count: ai.n, art: ai.art, focus: ai.focus.trim(),
-          rules: k.rules.map(r => ({title: r.title, text: r.text})), cards: k.flashcards.map(c => ({front: c.front, back: c.back}))}});
+          rules: k.rules.map(r => ({title: r.title, text: r.text})), cards: k.flashcards.map(c => ({front: c.front, back: c.back}))}}).finally(() => refreshTok(true));
         if(j.error) throw new Error(j.error);
         const seen = new Set(k.flashcards.map(c => c.front.trim().toLowerCase()));
         const got = (j.flashcards || []).filter(c => c.front && c.back && !seen.has(c.front.trim().toLowerCase()));
@@ -931,7 +941,7 @@
         onStep(++done, chunks.length);
       }
     }
-    await Promise.all([work(), work(), work()]);
+    await Promise.all([work(), work(), work()]).finally(() => refreshTok(true));
     const parts = [];
     audio.forEach((a, i) => { if(i) parts.push(new Uint8Array(Math.round(rate * (calm ? 1.5 : 0.6)) * 2)); parts.push(a); });
     return wav(parts, rate);
@@ -996,7 +1006,7 @@
     const pods = podsOf(k);
     let sel = pods.find(p => p.id === k.podSel) || pods[pods.length - 1] || null;
     let mode = sel ? 'play' : 'new', recErr = null;
-    const seg = (name, opts) => '<div class="pc-seg k-seg" role="radiogroup" data-k="' + name + '">' + opts.map(o => '<button type="button" role="radio" data-v="' + o.v + '" aria-checked="' + !!o.on + '" class="' + (o.on ? 'on' : '') + '"' + (o.off ? ' disabled title="' + esc(o.off) + '"' : '') + '>' + o.l + '</button>').join('') + '</div>';
+    const seg = (name, opts) => '<div class="pc-seg k-seg" role="radiogroup" data-k="' + name + '">' + opts.map(o => '<button type="button" role="radio" data-v="' + o.v + '" aria-checked="' + !!o.on + '" class="' + (o.on ? 'on' : '') + (o.off ? ' locked' : '') + '"' + (o.off ? ' disabled title="' + esc(o.off) + '" aria-label="' + esc(o.l + ' – ' + o.off) + '"' : '') + '>' + (o.off ? icon('lock', 13) : '') + o.l + '</button>').join('') + '</div>';
     const segPick = (g, fn) => g.onclick = e => { const b = e.target.closest('[data-v]'); if(!b || b.disabled) return; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); fn(b.dataset.v); };
 
     /* ---- Sprecher wählen: Pool, eigene Namen, eigenen Namen erstellen ---- */
@@ -1074,7 +1084,7 @@
           '<label class="k-lbl" for="pcName">Name der Folge</label><input class="pc-input" id="pcName" maxlength="60" value="' + esc(st.name) + '">' +
           '<label class="k-lbl" for="pcFocus">Schwerpunkt <span>(optional)</span></label><input class="pc-input" id="pcFocus" maxlength="200" placeholder="z. B. typische Fehler, Beispiele aus dem Alltag" value="' + esc(st.focus) + '">' +
           hostPicker(st, true, ['Sprecher 1', 'Sprecher 2']) +
-          '<span class="k-lbl">Länge</span>' + seg('min', LENGTHS.map(m => ({v: m, l: m + ' min', on: m === st.min, off: costFor(m) > left ? 'Zu wenig Token (' + costFor(m) + ' nötig)' : ''}))) +
+          '<span class="k-lbl">Länge</span>' + seg('min', LENGTHS.map(m => ({v: m, l: m + ' min', on: m === st.min && costFor(m) <= left, off: costFor(m) > left ? 'Zu wenig Token (' + costFor(m) + ' nötig)' : ''}))) +
           '<p class="pc-small" id="pcCost"></p>' +
           '<div class="k-form-act">' + (pods.length ? '<button type="button" class="ai-btn ghost" id="pcNewX">Abbrechen</button>' : '') + '<button type="button" class="ai-btn" id="pcNewGo"' + (fits.length ? '' : ' disabled') + '>Folge erstellen</button></div></div>';
         const upd = () => { const el = $('pcCost'); if(!el) return;
@@ -1103,7 +1113,7 @@
           (st.focus ? 'Schwerpunkt der Folge: ' + st.focus + '. ' : '') +
           (pods.length ? 'Bitte andere Inhalte und Beispiele als in den bisherigen Folgen: ' + pods.map(x => x.title || x.name).join('; ') + '. ' : '') +
           '\n\nZusammenfassung des Kurses:\n' + (k.summary || '')).slice(0, 8000);
-        const j = await RH.api('/api/kurs', {body:{topic: k.title, fach: k.fach || FACH_ID, rules: (k.rules || []).map(r => ({title: r.title, category: '', text: r.text})), files: [], notes}});
+        const j = await RH.api('/api/kurs', {body:{topic: k.title, fach: k.fach || FACH_ID, rules: (k.rules || []).map(r => ({title: r.title, category: '', text: r.text})), files: [], notes}}).finally(() => refreshTok(true));
         if(j.error) throw new Error(j.error);
         const pc = j.podcast || {}, lines = (pc.lines || []).filter(l => l && l.speaker && l.text);
         if(lines.length < 2) throw new Error('Diesmal kam kein Skript zurück. Bitte nochmal versuchen.');

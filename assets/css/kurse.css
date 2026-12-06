@@ -546,3 +546,14 @@ main:has(#pcSec.has-tabbar) #kHero{ display:none; }
 /* Lernpfad geht weiter: Knoten „Neue Einheiten“ */
 .k-more{ margin-top:46px; display:flex; flex-direction:column; align-items:center; gap:6px; }
 .k-more .u-msg{ text-align:center; }
+
+/* Token-Anzeige */
+.k-stats .k-tok{ display:inline-flex; align-items:center; gap:5px; color:inherit; text-decoration:none; }
+.k-stats .k-tok .ic{ color:var(--accent); }
+.k-tok-t{ text-align:center; color:inherit; text-decoration:none; }
+.k-tok-t b{ display:flex; justify-content:center; align-items:center; gap:6px; font-size:1.125rem; font-variant-numeric:tabular-nums; }
+.k-tok-t small{ font-size:.75rem; color:var(--muted); }
+.k-tok-t .ic{ color:var(--accent); }
+html[data-heft="on"] :is(.k-stats .k-tok .ic,.k-tok-t .ic){ color:var(--pen); }
+.pc-seg button.locked{ display:inline-flex; align-items:center; justify-content:center; gap:4px; }
+.pc-seg button.locked .ic{ flex:none; }
