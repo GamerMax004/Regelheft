@@ -254,14 +254,25 @@
       $('dashBody').innerHTML = '<div class="u-card"><div class="u-card-h">' + ic('shield') + 'Zugriff aufs Dashboard</div>'
         + '<div class="u-sub" style="margin-bottom:12px">Team sieht Übersicht, Nutzer und Chats und kann Plus/Pro schenken. Einstellungen bleiben bei dir.</div>'
         + '<div class="u-list">' + (staff.map(n => '<div class="u-row"><span class="u-av">' + esc(n.charAt(0).toUpperCase()) + '</span><span class="u-row-tx"><b>' + esc(n) + '</b></span><button type="button" class="u-btn danger sm" data-rm="' + esc(n) + '">Entfernen</button></div>').join('') || '<div class="u-empty">Noch niemand im Team.</div>') + '</div></div>'
-        + '<div class="u-card"><div class="u-card-h">' + ic('plus') + 'Person hinzufügen</div>' + fld('tmUser', 'Benutzername', '', 'z. B. lena_m')
+        + '<div class="u-card"><div class="u-card-h">' + ic('plus') + 'Person hinzufügen</div>' + fld('tmUser', 'Benutzername oder E-Mail', '', 'z. B. lena_m oder name@mail.at')
         + '<button type="button" class="u-btn block" id="tmAdd">Zugriff geben</button><div class="u-msg" id="tmMsg" role="status"></div></div>';
       const act = async (name, remove) => {
         const m = $('tmMsg'); m.className = 'u-msg'; m.textContent = '…';
         try{ await RH.api('/api/admin/staff', {body: {username: name, remove}}); await viewTeam(); }
         catch(x){ const m2 = $('tmMsg'); m2.className = 'u-msg err'; m2.textContent = x.message; }
       };
-      $('tmAdd').onclick = () => { const n = $('tmUser').value.trim(); if(n) act(n, false); };
+      // Benutzername oder E-Mail-Adresse: bei einer E-Mail wird das passende Konto gesucht
+      $('tmAdd').onclick = async () => {
+        const n = $('tmUser').value.trim(); if(!n) return;
+        if(!n.includes('@')) return act(n, false);
+        const m = $('tmMsg'); m.className = 'u-msg'; m.textContent = 'Konto wird gesucht …';
+        try{
+          const j = await RH.api('/api/admin/users?q=' + encodeURIComponent(n) + '&f=all');
+          const hit = (j.users || []).find(x => String(x.email || '').toLowerCase() === n.toLowerCase());
+          if(!hit) throw new Error('Kein Konto mit der E-Mail-Adresse ' + n + ' gefunden. Die Person muss sich zuerst registrieren.');
+          act(hit.username, false);
+        }catch(x){ m.className = 'u-msg err'; m.textContent = x.message; }
+      };
       $('tmUser').addEventListener('keydown', e => { if(e.key === 'Enter') $('tmAdd').click(); });
       $('dashBody').querySelectorAll('[data-rm]').forEach(b => b.onclick = () => act(b.dataset.rm, true));
     }catch(e){ $('dashBody').innerHTML = err(e); }

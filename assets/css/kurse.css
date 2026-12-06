@@ -518,3 +518,22 @@ main:has(#pcSec.has-tabbar) #kHero{ display:none; }
 
 /* Zähler am Karten-Tab: am Laptop/Tablet neben dem Text, nicht darüber */
 .k-tabs .k-dot{ position:static; margin-left:2px; }
+
+/* Podcast-Folgen: Auswahl, neue Folge, Umbenennen */
+.pc-eps{ margin:0 0 14px; }
+.pc-eps-row{ display:flex; gap:8px; align-items:center; }
+.pc-eps-row .pc-ep-sel{ flex:1; min-width:0; min-height:44px; }
+.pc-newep .k-seg button:disabled{ opacity:.4; cursor:not-allowed; }
+.pc-ep-act{ display:flex; flex-wrap:wrap; gap:8px; margin-top:10px; }
+.pc-ren{ display:flex; gap:8px; margin-top:8px; }
+.pc-ren .pc-input{ flex:1; min-width:0; }
+.pc-rec:disabled{ opacity:.5; cursor:not-allowed; }
+/* Mitlesen: das gerade gesprochene Wort ist fett */
+.pc-w{ transition:color .12s; }
+.pc-w.on{ font-weight:700; color:var(--ink); }
+.pc-sum-now .pc-now-s{ font-weight:650; }
+@media (prefers-reduced-motion:reduce){ .pc-w{ transition:none; } }
+
+/* Lernpfad geht weiter: Knoten „Neue Einheiten“ */
+.k-more{ margin-top:46px; display:flex; flex-direction:column; align-items:center; gap:6px; }
+.k-more .u-msg{ text-align:center; }

@@ -143,3 +143,14 @@ NEU (15.11.2026): „Meine Kurse“ als eigene Seite
   Optional für die Zeit „Letztes Deployment“: im Worker unter Settings → Bindings „Version metadata“ mit dem Namen CF_VERSION_METADATA hinzufügen; ohne Binding zeigt der Bot den Start der Worker-Instanz.
   Hinweis: Ein Ausfall des Workers selbst kann er nicht melden (er läuft ja darin); dann bleibt „Zuletzt geprüft“ in der Nachricht stehen. Erkannt werden: Webseite nicht erreichbar, Datenbank-Fehler, Wartungsmodus, fehlende KI-Schlüssel, Fehlerhäufung.
   Neue Tabellen status_state und status_checks werden automatisch angelegt.
+
+=== Kurse: Podcast-Folgen, Mitlesen, Lernpfad geht weiter (06.12.2026) ===
+- Podcast: Mehrere Folgen pro Kurs, jede mit eigenem Namen. Oben im Podcast-Tab die Folge auswählen; „Neue Folge“ lässt eine neue
+  erstellen (Name, optional Schwerpunkt, Länge 3/5/10/15/20 Min.). Längen, für die das Token-Guthaben nicht reicht, sind gesperrt;
+  die Kosten (Skript = Kurs-Preis + Aufnahme = TTS-Preis je ca. 1500 Zeichen) stehen dabei. Folgen lassen sich umbenennen,
+  neu aufnehmen und löschen. Bei einer Folge ohne Aufnahme kann man auch eine kürzere Aufnahme wählen (günstiger).
+- Mitlesen: Das gerade gesprochene Wort wird fett angezeigt (in der Liste und in der Vorschauzeile).
+- Lernpfad: Wenn alle Lektionen geschafft sind, kommt der Knoten „Neue Einheiten“. Er lässt aufbauende, schwierigere Einheiten
+  erstellen und hängt sie an den Pfad an (plus neue Karteikarten ohne Doppelte). Kostet den Kurs-Preis.
+- Kein neuer Worker nötig: beides nutzt die vorhandenen Pfade /api/kurs und /api/tts.
+- Hochladen: kurse.html, assets/js/kurse.js, assets/css/kurse.css.
