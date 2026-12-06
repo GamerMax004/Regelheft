@@ -37,7 +37,8 @@
     },
     all(){ return this.run('kurse', 'readonly', s => s.getAll()); },
     put(k){ return this.run('kurse', 'readwrite', s => s.put(k)); },
-    del(id){ return Promise.all([this.run('kurse', 'readwrite', s => s.delete(id)), this.run('audio', 'readwrite', s => s.delete(id + ':normal')), this.run('audio', 'readwrite', s => s.delete(id + ':calm'))]); },
+    // alle Aufnahmen des Kurses (alle Podcast-Folgen) gleich mit löschen
+    del(id){ return Promise.all([this.run('kurse', 'readwrite', s => s.delete(id)), this.run('audio', 'readwrite', s => s.delete(IDBKeyRange.bound(id + ':', id + ':￿')))]); },
     audio(k){ return this.run('audio', 'readonly', s => s.get(k)); },
     putAudio(k, v){ return this.run('audio', 'readwrite', s => s.put(v, k)); },
     delAudio(k){ return this.run('audio', 'readwrite', s => s.delete(k)); }
@@ -356,6 +357,13 @@
     finally{ L.stop(); }
   }
 
+  /* ---------- Token: Preise aus der Konfiguration, Guthaben vom Konto ---------- */
+  const COST = () => Object.assign({kurs:40, tts:8}, (RH.cfg().billing || {}).costs || {});
+  async function tokensLeft(){
+    if(!RH.cfg().billing.enabled) return Infinity;
+    try{ const st = await RH.api('/api/billing/status'); return st.tokens && isFinite(st.tokens.total) ? +st.tokens.total : Infinity; }catch(e){ return Infinity; }
+  }
+
   /* ---------- Ladeanzeige: feste Größe (nichts springt), Fortschritt und ca. Restzeit ---------- */
   const etaText = s => s > 90 ? 'noch ca. ' + Math.round(s / 60) + ' Min.' : s > 5 ? 'noch ca. ' + Math.ceil(s / 5) * 5 + ' Sek.' : 'gleich fertig';
   function loader(host, title, compact){
@@ -439,9 +447,44 @@
       });
       h += '</div>';
     });
-    if(first === -1) h += '<div class="k-trophy" aria-hidden="true">' + icon('trophy', 56) + '</div><p class="page-lead" style="text-align:center">Ganzer Pfad geschafft! Lektionen kannst du jederzeit wiederholen.</p>';
+    // Pfad geschafft → er hört nicht auf: der nächste Knoten erstellt neue, aufbauende Einheiten
+    if(first === -1) h += '<div class="k-more" id="kMoreBox"><div class="k-node-wrap"><span class="k-start">Weiter</span><button type="button" class="k-node cur" id="kMore" aria-label="Neue Einheiten erstellen">' + icon('sparkles', 28) + '</button><span class="k-node-l">Neue Einheiten</span></div>' +
+      '<p class="page-lead" style="text-align:center">Alle ' + plural(all.length, 'Lektion', 'Lektionen') + ' geschafft! Lass die nächsten Einheiten erstellen – sie bauen auf dem Gelernten auf und werden schwieriger.</p>' +
+      '<p class="pc-small" style="text-align:center" id="kMoreCost"></p><div class="u-msg" id="kMoreMsg" role="status" aria-live="polite"></div></div>';
     body.innerHTML = h;
-    body.onclick = e => { const b = e.target.closest('.k-node'); if(!b) return; const n = +b.dataset.n; if(n !== first && !(all[n].key in k.done)) return; lesson(k, all[n]); };
+    body.onclick = e => {
+      if(e.target.closest('#kMore')) return morePath(k, body);
+      const b = e.target.closest('.k-node'); if(!b || b.dataset.n == null) return; const n = +b.dataset.n; if(n !== first && !(all[n].key in k.done)) return; lesson(k, all[n]);
+    };
+    if(first === -1){ const c = COST().kurs; tokensLeft().then(left => { const el = $('kMoreCost'); if(el && RH.cfg().billing.enabled) el.textContent = 'Kostet ' + c + ' Token · du hast ' + (isFinite(left) ? left : '–') + ' Token'; }); }
+  }
+
+  // Nächste Einheiten für den Lernpfad: gleicher Kurs, neue Lektionen, die auf den bisherigen aufbauen
+  async function morePath(k, body){
+    const msg = $('kMoreMsg'), cost = COST().kurs, left = await tokensLeft();
+    if(left < cost){ msg.innerHTML = 'Dafür brauchst du ' + cost + ' Token, du hast noch ' + left + '. <a class="link" href="pro.html">Mehr Token</a>'; return; }
+    const box = $('kMoreBox'), L = loader(box, 'Neue Einheiten werden erstellt');
+    L.estimate(30, 0, ['Bisherige Lektionen werden gelesen', 'Neue Einheiten werden geplant', 'Fragen werden geschrieben']);
+    try{
+      const had = lessonsOf(k).map(l => l.title).join('; ');
+      const notes = ('WEITERFÜHRUNG des bestehenden Kurses „' + k.title + '“. Er hat schon ' + plural(k.units.length, 'Einheit', 'Einheiten') + '; diese Lektionen wurden bereits gelernt: ' + had + '.\n' +
+        'Erstelle die NÄCHSTEN Einheiten des Lernpfads: neue Lektionen, die darauf aufbauen, Schritt für Schritt schwieriger werden und nichts wiederholen (Vertiefung, Anwendungen, Textaufgaben, gemischte Wiederholung).\n\nZusammenfassung des Kurses:\n' + (k.summary || '')).slice(0, 8000);
+      const j = await RH.api('/api/kurs', {body:{topic: k.title, fach: k.fach || FACH_ID, rules: (k.rules || []).map(r => ({title: r.title, category: '', text: r.text})), files: [], notes}});
+      if(j.error) throw new Error(j.error);
+      const units = (j.units || []).map(u => Object.assign({}, u, {lessons: (u.lessons || []).filter(l => l.questions && l.questions.length)})).filter(u => u.lessons.length);
+      if(!units.length) throw new Error('Diesmal kamen keine neuen Einheiten zurück. Bitte nochmal versuchen.');
+      const seen = new Set(k.flashcards.map(c => c.front.trim().toLowerCase()));
+      const cards = (j.flashcards || []).filter(c => c.front && c.back && !seen.has(c.front.trim().toLowerCase())).map(c => ({id: uid(), front: c.front, back: c.back, box: 0, due: 0, gen: true}));
+      k.units = k.units.concat(units); k.flashcards = k.flashcards.concat(cards);
+      await save(k);
+      RH.toast && RH.toast(plural(units.length, 'neue Einheit', 'neue Einheiten') + (cards.length ? ' · ' + plural(cards.length, 'Karte', 'Karten') : ''));
+      L.stop(); renderKurs(k, 'pfad');
+      const nx = sec.querySelector('.k-node.cur'); if(nx) nx.scrollIntoView({block:'center'});
+    }catch(e){
+      L.stop(); if(!body.isConnected) return;
+      renderPath(k, body); const m = $('kMoreMsg');
+      if(m){ m.innerHTML = esc(e.message || 'Das hat nicht geklappt. Bitte nochmal versuchen.') + (e.code === 'limit' ? ' <a class="link" href="pro.html">Mehr Token</a>' : ''); m.scrollIntoView({block:'center'}); }
+    }
   }
 
   const KIND = {multiple_choice:'Wähle die richtige Antwort', true_false:'Wahr oder falsch?', fill_blank:'Fülle die Lücke'};
@@ -897,82 +940,222 @@
   let player = null;
   function stopAudio(){
     if(!player) return;
-    player.audio.pause(); clearInterval(player.timer); URL.revokeObjectURL(player.audio.src);
+    player.audio.pause(); clearInterval(player.timer); cancelAnimationFrame(player.raf); URL.revokeObjectURL(player.audio.src);
     const n = $('pcNight'); if(n) n.remove();
     player = null;
   }
   const fmt = s => isFinite(s) ? Math.floor(s / 60) + ':' + String(Math.floor(s % 60)).padStart(2, '0') : '0:00';
 
   // Moderatoren: bei neuen Kursen vom Server gewählt (Name, Geschlecht, wer erklärt); ältere Kurse behalten Lena & Max
-  const hostsOf = pod => (Array.isArray(pod.hosts) && pod.hosts.length === 2 ? pod.hosts : [{name:'Lena', gender:'f', role:'erklärt'}, {name:'Max', gender:'m', role:'fragt'}]);
+  const hostsOf = pod => (pod && Array.isArray(pod.hosts) && pod.hosts.length === 2 ? pod.hosts : [{name:'Lena', gender:'f', role:'erklärt'}, {name:'Max', gender:'m', role:'fragt'}]);
   let ttsHosts = null;
+
+  /* Folgen: Jeder Kurs kann mehrere Podcast-Folgen mit eigenem Namen haben (k.podcasts).
+     Die erste Folge ist der Podcast aus der Kurserstellung (k.podcast) – ihre Aufnahme behält den alten Schlüssel „:normal“. */
+  const CPM = 850;   // gesprochene Zeichen pro Minute (ungefähr)
+  const LENGTHS = [3, 5, 10, 15, 20];   // wählbare Längen in Minuten
+  const charsOf = lines => lines.reduce((n, l) => n + l.text.length, 0);
+  const minsOf = lines => Math.max(1, Math.round(charsOf(lines) / CPM));
+  const trimTo = (lines, max) => { const out = []; let n = 0; for(const l of lines){ if(out.length >= 2 && n + l.text.length > max) break; out.push(l); n += l.text.length; } return out; };
+  const ttsCost = chars => Math.max(1, Math.ceil(chars / 1500)) * COST().tts;   // ein Aufnahme-Stück je ca. 1500 Zeichen
+  const recLines = p => p.rec ? p.lines.slice(0, p.rec) : p.lines;
+  const audioKey = (k, p) => k.id + ':' + (p.legacy ? 'normal' : p.id);
+  function podsOf(k){
+    if(!Array.isArray(k.podcasts) || !k.podcasts.length)
+      k.podcasts = k.podcast && Array.isArray(k.podcast.lines) && k.podcast.lines.length
+        ? [{id: 'p0', legacy: true, name: k.podcast.title || 'Folge 1', title: k.podcast.title || '', hosts: k.podcast.hosts, lines: k.podcast.lines, created: k.created || Date.now()}] : [];
+    return k.podcasts;
+  }
+  // Mitlesen: jedes Wort in einem eigenen <span>, damit das gerade gesprochene fett werden kann
+  const tokensOf = t => String(t).split(/(\s+)/).filter(x => x !== '');
+  const wordsHtml = (t, on) => { let w = -1; return tokensOf(t).map(x => /^\s+$/.test(x) ? x : (++w, '<span class="pc-w' + (w === on ? ' on' : '') + '">' + esc(x) + '</span>')).join(''); };
+  // Wort-Grenzen einer Zeile als Anteil 0…1 (nach Zeichen)
+  const wordEnds = t => { const toks = tokensOf(t), len = String(t).length || 1, ends = []; let n = 0; toks.forEach(x => { n += x.length; if(!/^\s+$/.test(x)) ends.push(n / len); }); return ends; };
+
   function renderPodcast(k, body){
-    const pod = k.podcast, hosts = hostsOf(pod), hostNames = hosts.map(h => h.name).join(' & ');
-    ttsHosts = hosts.map(h => ({name: h.name, gender: h.gender}));
-    let calm = false;   // Einschlaf-Version wurde entfernt
-    const key = () => k.id + ':' + (calm ? 'calm' : 'normal');
-    const total = pod.lines.reduce((n, l) => n + l.text.length, 0) || 1, starts = [];
-    pod.lines.reduce((n, l) => (starts.push(n / total), n + l.text.length), 0);
+    const pods = podsOf(k);
+    let sel = pods.find(p => p.id === k.podSel) || pods[pods.length - 1] || null;
+    let mode = sel ? 'play' : 'new', recErr = null;
+    const seg = (name, opts) => '<div class="pc-seg k-seg" role="radiogroup" data-k="' + name + '">' + opts.map(o => '<button type="button" role="radio" data-v="' + o.v + '" aria-checked="' + !!o.on + '" class="' + (o.on ? 'on' : '') + '"' + (o.off ? ' disabled title="' + esc(o.off) + '"' : '') + '>' + o.l + '</button>').join('') + '</div>';
+    const segPick = (g, fn) => g.onclick = e => { const b = e.target.closest('[data-v]'); if(!b || b.disabled) return; g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); fn(b.dataset.v); };
 
     async function draw(){
       stopAudio();
-      const blob = await db.audio(key()).catch(() => null);
       body.innerHTML =
-        '<div class="pc-player' + (calm ? ' night' : '') + '">' +
-          '<div class="pc-head"><div class="pc-cover" aria-hidden="true">' + (calm ? icon('moon', 30) : icon('headphones', 30)) + '</div><div><h3>' + esc(pod.title) + '</h3><p>' + esc(hostNames) + ' · ' + (calm ? 'Einschlaf-Version' : 'Normale Version') + ' · ca. ' + Math.max(1, Math.round(total / (calm ? 650 : 850))) + ' min</p></div></div>' +
+        (pods.length ? '<div class="pc-eps"><label class="k-lbl" for="pcEp">Folge</label><div class="pc-eps-row"><select class="pc-input pc-ep-sel" id="pcEp">' +
+          pods.map(p => '<option value="' + esc(p.id) + '"' + (sel && p.id === sel.id && mode === 'play' ? ' selected' : '') + '>' + esc(p.name) + ' · ca. ' + minsOf(recLines(p)) + ' min</option>').join('') +
+          (mode === 'new' ? '<option value="" selected>Neue Folge …</option>' : '') + '</select>' +
+          (mode === 'new' ? '' : '<button type="button" class="k-add-btn" id="pcNew">' + icon('plus', 16) + 'Neue Folge</button>') + '</div></div>' : '') +
+        '<div id="pcMain"></div>';
+      if($('pcEp')) $('pcEp').onchange = e => { const p = pods.find(x => x.id === e.target.value); if(!p) return; sel = p; mode = 'play'; k.podSel = p.id; save(k); draw(); };
+      if($('pcNew')) $('pcNew').onclick = () => { mode = 'new'; draw(); };
+      if(mode === 'new') return newForm();
+      ttsHosts = hostsOf(sel).map(h => ({name: h.name, gender: h.gender}));
+      const blob = await db.audio(audioKey(k, sel)).catch(() => null);
+      if(!body.isConnected) return;
+      playerView(blob);
+    }
+
+    /* ---- Neue Folge: Name, Schwerpunkt, Länge (begrenzt durch die Token) ---- */
+    async function newForm(err){
+      const main = $('pcMain'), c = COST(), billing = RH.cfg().billing.enabled;
+      main.innerHTML = '<div class="k-form pc-newep"><p class="pc-small">Token werden geladen …</p></div>';
+      const left = await tokensLeft();
+      if(!body.isConnected) return;
+      const costFor = m => c.kurs + ttsCost(m * CPM);
+      const fits = LENGTHS.filter(m => costFor(m) <= left);
+      const st = {min: fits.includes(5) ? 5 : (fits[fits.length - 1] || LENGTHS[0]), name: 'Folge ' + (pods.length + 1), focus: ''};
+      main.innerHTML = '<div class="k-form pc-newep">' +
+        '<h4 class="k-form-h">Neue Podcast-Folge</h4>' +
+        '<p class="k-form-p">Die KI schreibt eine neue Folge zu diesem Kurs – mit anderem Schwerpunkt als deine bisherigen Folgen – und nimmt sie gleich auf.</p>' +
+        (err ? '<p class="pc-err">' + err + '</p>' : '') +
+        '<label class="k-lbl" for="pcName">Name der Folge</label><input class="pc-input" id="pcName" maxlength="60" value="' + esc(st.name) + '">' +
+        '<label class="k-lbl" for="pcFocus">Schwerpunkt <span>(optional)</span></label><input class="pc-input" id="pcFocus" maxlength="200" placeholder="z. B. typische Fehler, Beispiele aus dem Alltag">' +
+        '<span class="k-lbl">Länge</span>' + seg('min', LENGTHS.map(m => ({v: m, l: m + ' min', on: m === st.min, off: costFor(m) > left ? 'Zu wenig Token (' + costFor(m) + ' nötig)' : ''}))) +
+        '<p class="pc-small" id="pcCost"></p>' +
+        '<div class="k-form-act">' + (pods.length ? '<button type="button" class="ai-btn ghost" id="pcNewX">Abbrechen</button>' : '') + '<button type="button" class="ai-btn" id="pcNewGo"' + (fits.length ? '' : ' disabled') + '>Folge erstellen</button></div></div>';
+      const upd = () => { const el = $('pcCost'); if(!el) return;
+        el.innerHTML = !fits.length ? 'Du hast noch ' + left + ' Token – für eine Folge brauchst du mindestens ' + costFor(LENGTHS[0]) + '. <a class="link" href="pro.html">Mehr Token</a>'
+          : billing ? 'Kostet ca. <b>' + costFor(st.min) + ' Token</b> (Skript ' + c.kurs + ' + Aufnahme ' + ttsCost(st.min * CPM) + ')' + (isFinite(left) ? ' · du hast ' + left + ' Token' : '') + '. Längere Folgen kosten mehr.' : '';
+        $('pcNewGo').textContent = 'Folge erstellen' + (billing && fits.length ? ' · ' + costFor(st.min) + ' Token' : ''); };
+      upd();
+      segPick(main.querySelector('.k-seg'), v => { st.min = +v; upd(); });
+      if($('pcNewX')) $('pcNewX').onclick = () => { mode = 'play'; draw(); };
+      $('pcNewGo').onclick = () => { st.name = $('pcName').value.trim() || st.name; st.focus = $('pcFocus').value.trim(); createEpisode(st); };
+    }
+    async function createEpisode(st){
+      const main = $('pcMain'), L = loader(main, '', true), recSecs = Math.ceil(Math.ceil(st.min * CPM / 1500) / 3) * 40;
+      L.estimate(25 + recSecs, 0, ['Folge wird geplant', 'Skript wird geschrieben', 'Skript wird geschrieben', 'Folge wird aufgenommen', 'Folge wird aufgenommen']);
+      let p = null;
+      try{
+        const notes = ('Für diesen Kurs wird eine NEUE PODCAST-FOLGE gebraucht. Folgenname: „' + st.name + '“. ' +
+          'Länge des Podcast-Skripts: etwa ' + st.min + ' Minuten gesprochen, also ungefähr ' + (st.min * CPM) + ' Zeichen Dialog – entsprechend viele Wortwechsel. ' +
+          (st.focus ? 'Schwerpunkt der Folge: ' + st.focus + '. ' : '') +
+          (pods.length ? 'Bitte andere Inhalte und Beispiele als in den bisherigen Folgen: ' + pods.map(x => x.title || x.name).join('; ') + '. ' : '') +
+          '\n\nZusammenfassung des Kurses:\n' + (k.summary || '')).slice(0, 8000);
+        const j = await RH.api('/api/kurs', {body:{topic: k.title, fach: k.fach || FACH_ID, rules: (k.rules || []).map(r => ({title: r.title, category: '', text: r.text})), files: [], notes}});
+        if(j.error) throw new Error(j.error);
+        const pc = j.podcast || {}, lines = (pc.lines || []).filter(l => l && l.speaker && l.text);
+        if(lines.length < 2) throw new Error('Diesmal kam kein Skript zurück. Bitte nochmal versuchen.');
+        p = {id: 'p' + uid(), name: st.name, title: pc.title || st.name, hosts: pc.hosts, lines: trimTo(lines, st.min * CPM * 1.1), created: Date.now()};
+        pods.push(p); sel = p; k.podSel = p.id; mode = 'play'; await save(k);
+        ttsHosts = hostsOf(p).map(h => ({name: h.name, gender: h.gender}));
+        const blob = await record(p.lines, false, () => {});
+        await db.putAudio(audioKey(k, p), blob);
+        L.stop(); RH.toast && RH.toast('„' + p.name + '“ ist fertig');
+        if(body.isConnected) draw();
+      }catch(e){
+        L.stop(); if(!body.isConnected) return;
+        const m = esc(e.message || 'Das hat nicht geklappt. Bitte nochmal versuchen.') + (e.code === 'limit' ? ' <a class="link" href="pro.html">Mehr Token</a>' : '');
+        if(p){ recErr = m; draw(); }   // Skript ist gespeichert, nur die Aufnahme fehlt
+        else newForm(m);
+      }
+    }
+
+    /* ---- Abspielen einer Folge ---- */
+    function playerView(blob){
+      const pod = sel, hosts = hostsOf(pod), hostNames = hosts.map(h => h.name).join(' & '), lines = recLines(pod);
+      $('pcMain').innerHTML =
+        '<div class="pc-player">' +
+          '<div class="pc-head"><div class="pc-cover" aria-hidden="true">' + icon('headphones', 30) + '</div><div><h3>' + esc(pod.name) + '</h3><p>' + (pod.title && pod.title !== pod.name ? esc(pod.title) + ' · ' : '') + esc(hostNames) + ' · ca. ' + minsOf(lines) + ' min</p></div></div>' +
           '<div id="pcCtl"></div>' +
         '</div>' +
-        '<details class="pc-script"><summary><span class="pc-sum-t">Mitlesen</span><span class="pc-sum-now" id="pcNow"></span></summary><div id="pcLines">' + pod.lines.map((l, i) => '<button type="button" class="pc-line ' + (l.speaker === hosts[1].name ? 'max' : 'lena') + '" data-i="' + i + '"><b>' + esc(l.speaker) + '</b><span>' + esc(l.text) + '</span></button>').join('') + '</div></details>';
-      if(blob) setup(blob); else showRecord();
+        '<div class="pc-ep-act"><button type="button" class="k-c-act" id="pcRen">Umbenennen</button>' + (blob ? '<button type="button" class="k-c-act" id="pcReRec">Neu aufnehmen</button>' : '') + (pods.length > 1 ? '<button type="button" class="k-c-del" id="pcDel">Folge löschen</button>' : '') + '</div>' +
+        '<div class="pc-ren is-hidden" id="pcRenBox"><input class="pc-input" id="pcRenIn" maxlength="60" value="' + esc(pod.name) + '" aria-label="Neuer Name"><button type="button" class="ai-btn" id="pcRenOk">Speichern</button></div>' +
+        '<details class="pc-script"><summary><span class="pc-sum-t">Mitlesen</span><span class="pc-sum-now" id="pcNow"></span></summary><div id="pcLines">' +
+          lines.map((l, i) => '<button type="button" class="pc-line ' + (l.speaker === hosts[1].name ? 'max' : 'lena') + '" data-i="' + i + '"><b>' + esc(l.speaker) + '</b><span>' + wordsHtml(l.text, -1) + '</span></button>').join('') + '</div></details>';
+      $('pcRen').onclick = () => { $('pcRenBox').classList.toggle('is-hidden'); $('pcRenIn').focus(); $('pcRenIn').select(); };
+      const ren = () => { const v = $('pcRenIn').value.trim(); if(!v) return; pod.name = v; save(k); draw(); };
+      $('pcRenOk').onclick = ren; $('pcRenIn').onkeydown = e => { if(e.key === 'Enter') ren(); };
+      if($('pcReRec')) $('pcReRec').onclick = async () => { stopAudio(); await db.delAudio(audioKey(k, pod)).catch(() => {}); draw(); };
+      if($('pcDel')) $('pcDel').onclick = async () => {
+        if(!await RH.confirm({title:'Folge löschen?', text:'„' + pod.name + '“ wird mit Skript und Aufnahme aus dem Kurs entfernt.', ok:'Löschen', danger:true})) return;
+        stopAudio(); await db.delAudio(audioKey(k, pod)).catch(() => {});
+        pods.splice(pods.indexOf(pod), 1); sel = pods[pods.length - 1]; k.podSel = sel.id; save(k); draw();
+      };
+      if(blob) setup(blob, lines, hostNames); else{ showRecord(recErr); recErr = null; }
     }
-    function showRecord(err){
-      $('pcCtl').innerHTML = (err ? '<p class="pc-err">' + esc(err) + '</p>' : '') +
-        '<button type="button" class="pc-rec" id="pcRec">' + icon('mic', 18) + (calm ? 'Einschlaf-Version' : 'Podcast') + ' aufnehmen</button>' +
-        '<p class="pc-small">Einmalig, dauert ca. ' + (Math.ceil(chunkLines(pod.lines, 1500).length / 3) * (calm ? 55 : 40)) + ' Sek. Danach ist die Aufnahme auf diesem Gerät gespeichert.</p>';
+
+    // Noch keine Aufnahme: Länge wählen – begrenzt durch das Skript und die Token
+    async function showRecord(err){
+      const ctl = $('pcCtl'); if(!ctl) return;
+      const full = sel.lines, fullChars = charsOf(full), billing = RH.cfg().billing.enabled;
+      ctl.innerHTML = '<p class="pc-small">Token werden geladen …</p>';
+      const left = await tokensLeft();
+      if(!ctl.isConnected) return;
+      const opts = LENGTHS.filter(m => m * CPM < fullChars * 0.9).map(m => ({v: m, l: m + ' min', chars: m * CPM})).concat([{v: 0, l: 'Ganz · ' + minsOf(full) + ' min', chars: fullChars}]);
+      opts.forEach(o => { o.cost = ttsCost(o.chars); o.off = o.cost > left ? 'Zu wenig Token (' + o.cost + ' nötig)' : ''; });
+      const ok = opts.filter(o => !o.off); let pick = ok.length ? ok[ok.length - 1] : opts[0]; pick.on = true;
+      ctl.innerHTML = (err ? '<p class="pc-err">' + err + '</p>' : '') +
+        (opts.length > 1 ? '<span class="k-lbl">Länge der Aufnahme</span>' + seg('len', opts) : '') +
+        '<button type="button" class="pc-rec" id="pcRec"' + (ok.length ? '' : ' disabled') + '>' + icon('mic', 18) + 'Folge aufnehmen</button>' +
+        '<p class="pc-small" id="pcRecInfo"></p>';
+      const info = () => { const el = $('pcRecInfo'); if(!el) return; const secs = Math.ceil(Math.ceil(pick.chars / 1500) / 3) * 40;
+        el.innerHTML = !ok.length ? 'Du hast noch ' + left + ' Token – die kürzeste Aufnahme braucht ' + opts[0].cost + '. <a class="link" href="pro.html">Mehr Token</a>'
+          : 'Dauert ca. ' + secs + ' Sek.' + (billing ? ' · kostet ca. ' + pick.cost + ' Token' + (isFinite(left) ? ' (du hast ' + left + ')' : '') : '') + '. Danach ist die Aufnahme auf diesem Gerät gespeichert.'; };
+      info();
+      const g = ctl.querySelector('.k-seg'); if(g) segPick(g, v => { pick = opts.find(o => String(o.v) === v); info(); });
       $('pcRec').onclick = async () => {
-        const L = loader($('pcCtl'), '', true);
-        const n = chunkLines(pod.lines, 1500).length, est = Math.ceil(n / 3) * (calm ? 55 : 40);   // je 3 Teile gleichzeitig
-        L.estimate(est, 0, [calm ? 'Einschlaf-Version wird aufgenommen' : 'Podcast wird aufgenommen']);
+        const lines = pick.v ? trimTo(full, pick.chars * 1.05) : full;
+        const L = loader(ctl, '', true), n = chunkLines(lines, 1500).length;
+        L.estimate(Math.ceil(n / 3) * 40, 0, ['Folge wird aufgenommen']);
         try{
-          const blob = await record(pod.lines, calm, () => {}).finally(() => L.stop());
-          await db.putAudio(key(), blob);
+          ttsHosts = hostsOf(sel).map(h => ({name: h.name, gender: h.gender}));
+          const blob = await record(lines, false, () => {}).finally(() => L.stop());
+          if(lines.length < full.length) sel.rec = lines.length; else delete sel.rec;
+          save(k); await db.putAudio(audioKey(k, sel), blob);
           if(body.isConnected) draw();
-        }catch(e){ if(body.isConnected && $('pcCtl')) showRecord(e.message); }
+        }catch(e){ if(body.isConnected && $('pcCtl')) showRecord(esc(e.message || 'Die Aufnahme hat nicht geklappt.') + (e.code === 'limit' ? ' <a class="link" href="pro.html">Mehr Token</a>' : '')); }
       };
     }
-    function setup(blob){
+
+    function setup(blob, lines, hostNames){
+      const pod = sel;
+      const total = charsOf(lines) || 1, starts = []; lines.reduce((n, l) => (starts.push(n / total), n + l.text.length), 0);
+      const ends = lines.map(l => wordEnds(l.text));
       const audio = new Audio(URL.createObjectURL(blob));
-      audio.preload = 'auto'; audio.loop = calm;
-      player = {audio, timer:null, end:null};
+      audio.preload = 'auto';
+      player = {audio, timer:null, end:null, raf:0};
       $('pcCtl').innerHTML =
         '<div class="pc-row"><button type="button" class="pc-b" id="pcBk" aria-label="15 Sekunden zurück">' + icon('rotate', 16) + '15</button><button type="button" class="pc-play" id="pcPlay" aria-label="Abspielen">' + icon('play', 24, true) + '</button><button type="button" class="pc-b" id="pcFw" aria-label="15 Sekunden vor">15' + icon('rotate-cw', 16) + '</button>' +
         '</div>' +
-        '<div class="pc-seek"><span id="pcCur">0:00</span><input type="range" id="pcPos" min="0" max="1000" value="0" aria-label="Position"><span id="pcDur">0:00</span></div>' +
-        '';
-      const play = $('pcPlay'), pos = $('pcPos');
+        '<div class="pc-seek"><span id="pcCur">0:00</span><input type="range" id="pcPos" min="0" max="1000" value="0" aria-label="Position"><span id="pcDur">0:00</span></div>';
+      const play = $('pcPlay'), pos = $('pcPos'), lineEls = [...body.querySelectorAll('.pc-line')];
+      let curL = -1, curW = -1;
       const ui = () => {
         if(!play.isConnected) return;
-        { const st = audio.paused ? 'p' : 'r'; if(play.dataset.s !== st){ play.dataset.s = st; play.innerHTML = icon(audio.paused ? 'play' : 'pause', 24, true); } } play.setAttribute('aria-label', audio.paused ? 'Abspielen' : 'Pause');
+        { const s = audio.paused ? 'p' : 'r'; if(play.dataset.s !== s){ play.dataset.s = s; play.innerHTML = icon(audio.paused ? 'play' : 'pause', 24, true); } } play.setAttribute('aria-label', audio.paused ? 'Abspielen' : 'Pause');
         $('pcCur').textContent = fmt(audio.currentTime); $('pcDur').textContent = fmt(audio.duration);
-        if(audio.duration) pos.value = Math.round(audio.currentTime / audio.duration * 1000);
-        const f = audio.duration ? audio.currentTime / audio.duration : 0; let cur = 0;
-        while(cur + 1 < starts.length && starts[cur + 1] <= f) cur++;
-        const lines = body.querySelectorAll('.pc-line'), playing = audio.currentTime > 0;
-        lines.forEach((el, i) => el.classList.toggle('now', i === cur && playing));
-        const nw = $('pcNow'); if(nw) nw.textContent = playing && pod.lines[cur] ? pod.lines[cur].speaker + ': ' + pod.lines[cur].text : '';
-        if(playing && lines[cur] && lines[cur].dataset.shown !== '1'){ lines.forEach(el => delete el.dataset.shown); lines[cur].dataset.shown = '1';
-          const det = body.querySelector('.pc-script'); if(det && det.open){ const box = $('pcLines'), el = lines[cur]; if(box && box.scrollHeight > box.clientHeight) box.scrollTop = el.offsetTop - box.clientHeight / 3; } }
-        const nt = $('pcNightT'); if(nt) nt.textContent = player && player.end ? 'Schlaftimer: noch ' + fmt(Math.max(0, (player.end - Date.now()) / 1000)) : '';
+        if(audio.duration && document.activeElement !== pos) pos.value = Math.round(audio.currentTime / audio.duration * 1000);
+        const f = audio.duration ? audio.currentTime / audio.duration : 0, playing = audio.currentTime > 0;
+        let cur = 0; while(cur + 1 < starts.length && starts[cur + 1] <= f) cur++;
+        // Wort innerhalb der Zeile: nach Zeichen geschätzt
+        const a = starts[cur], b = cur + 1 < starts.length ? starts[cur + 1] : 1, inLine = b > a ? (f - a) / (b - a) : 0;
+        let w = 0; const e = ends[cur] || []; while(w + 1 < e.length && e[w] <= inLine) w++;
+        if(!playing){ cur = -1; w = -1; }
+        if(cur === curL && w === curW) return;
+        if(cur !== curL){
+          lineEls.forEach((el, i) => el.classList.toggle('now', i === cur));
+          const det = body.querySelector('.pc-script'), box = $('pcLines');
+          if(cur >= 0 && det && det.open && box && box.scrollHeight > box.clientHeight) box.scrollTop = lineEls[cur].offsetTop - box.clientHeight / 3;
+        }
+        const old = curL >= 0 && lineEls[curL] ? lineEls[curL].querySelector('.pc-w.on') : null; if(old) old.classList.remove('on');
+        if(cur >= 0 && lineEls[cur]){ const we = lineEls[cur].querySelectorAll('.pc-w')[w]; if(we) we.classList.add('on'); }
+        curL = cur; curW = w;
+        const nw = $('pcNow'); if(nw) nw.innerHTML = cur >= 0 && lines[cur] ? '<span class="pc-now-s">' + esc(lines[cur].speaker) + ':</span> ' + wordsHtml(lines[cur].text, w) : '';
       };
-      ['timeupdate', 'play', 'pause', 'loadedmetadata', 'ended'].forEach(ev => audio.addEventListener(ev, ui));
-      audio.addEventListener('ended', () => { if(!audio.loop) addXp(5); });
+      // Während der Wiedergabe jedes Bild aktualisieren, damit das fette Wort flüssig mitläuft
+      const loop = () => { ui(); if(player && player.audio === audio && !audio.paused) player.raf = requestAnimationFrame(loop); };
+      audio.addEventListener('play', () => { cancelAnimationFrame(player && player.raf); loop(); });
+      ['timeupdate', 'pause', 'loadedmetadata', 'ended', 'seeked'].forEach(ev => audio.addEventListener(ev, ui));
+      audio.addEventListener('ended', () => addXp(5));
       play.onclick = () => audio.paused ? audio.play() : audio.pause();
       $('pcBk').onclick = () => audio.currentTime = Math.max(0, audio.currentTime - 15);
       $('pcFw').onclick = () => audio.currentTime = Math.min(audio.duration || 0, audio.currentTime + 15);
       pos.oninput = () => { if(audio.duration) audio.currentTime = pos.value / 1000 * audio.duration; };
-      $('pcLines').onclick = e => { const l = e.target.closest('.pc-line'); if(!l || !audio.duration) return; audio.currentTime = starts[+l.dataset.i] * audio.duration; audio.play(); };
+      $('pcLines').onclick = e => { const l = e.target.closest('.pc-line'); if(!l || !audio.duration) return; audio.currentTime = starts[+l.dataset.i] * audio.duration + 0.01; audio.play(); };
       if('mediaSession' in navigator){
-        navigator.mediaSession.metadata = new MediaMetadata({title: pod.title, artist: 'Regelheft · ' + (calm ? 'Zum Einschlafen' : hostNames), album: k.title});
+        navigator.mediaSession.metadata = new MediaMetadata({title: pod.name, artist: 'Regelheft · ' + hostNames, album: k.title});
         navigator.mediaSession.setActionHandler('play', () => audio.play());
         navigator.mediaSession.setActionHandler('pause', () => audio.pause());
         navigator.mediaSession.setActionHandler('seekbackward', () => audio.currentTime -= 15);
