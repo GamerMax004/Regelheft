@@ -252,7 +252,7 @@ function syncLayoutBtn(){
 if(layoutBtn){
   layoutBtn.addEventListener('click', () => {
     layout = layout === 'tiles' ? 'list' : 'tiles'; try{ localStorage.setItem('regelheft-layout', layout); }catch(e){} syncLayoutBtn();
-    if(document.startViewTransition && !still()) document.startViewTransition(() => renderList(false));   // weicher Übergang zwischen Liste und Kacheln
+    if(document.startViewTransition && !still()){ const vt = document.startViewTransition(() => renderList(false)); [vt.ready, vt.finished, vt.updateCallbackDone].forEach(p => p && p.catch(() => {})); }   // abgebrochene Übergänge (z. B. beim Drehen) sind kein Fehler   // weicher Übergang zwischen Liste und Kacheln
     else renderList(false);
   });
   syncLayoutBtn();

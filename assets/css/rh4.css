@@ -1,0 +1,60 @@
+/* ==========================================================================
+   rh4.css – Fehlerkorrekturen und Feinschliff (Kopfzeile, Heft-Look, Startseite, Bewegung)
+   Wird als letzte Datei geladen. Gilt für Normalansicht und Heft-Look, hell und dunkel.
+   ========================================================================== */
+
+/* ---------- 1. Kopfzeile: Name und Knöpfe bleiben in einer Zeile, nichts überlappt ---------- */
+/* Vorher: Der Name nahm die ganze Zeile, die Knöpfe rutschten darunter (Kopfzeile 185 px hoch);
+   im Heft-Look war die Kopfzeile fest 4,5 rem hoch und die Knöpfe ragten über die Suchleiste. */
+.top{ height:auto; }
+html[data-heft="on"] .top{ height:auto; min-height:4.5rem; padding-block:.4rem; }
+.toprow{ min-width:0; }
+.toprow .brand{ min-width:0; }
+@media (max-width:560px){
+  html .top.top{ padding-left:0; padding-right:0; }   /* der Rand kommt schon von .toprow; vorher doppelt, dadurch saß der Name 16 px weiter innen als die Karten */
+  html .top .toprow.toprow{ column-gap:8px; row-gap:6px; }
+  .toprow .brand, .toprow .brand.has-fach-menu{ flex:0 1 auto; margin-right:auto; }
+  .toprow .brand h1, html[data-heft="on"] .toprow .brand h1{ font-size:1.3125rem !important; }
+  .top-actions{ gap:0; flex:0 0 auto; }
+  .top-actions .acct-link{ padding-inline:11px; }
+  .fach-wrap{ margin-bottom:2px; }
+  /* Heft-Look: Höhe bleibt ein Vielfaches des Karos (1,5 rem), mit Fachwahl zwei Zeilen */
+  html[data-heft="on"] .top:has(.fach-wrap){ min-height:7.5rem; }
+}
+@media (max-width:359px){
+  .toprow .brand h1, html[data-heft="on"] .toprow .brand h1{ font-size:1.1875rem !important; }
+  .top-actions .adv-top{ width:40px; height:40px; }
+}
+
+/* ---------- 2. Heft-Look: „Eintrag einreichen“ war dort versteckt, jetzt wie in der Normalansicht da ---------- */
+html[data-heft="on"] .add-btn{
+  display:inline-flex; margin-left:0; background:var(--paper); color:var(--pen);
+  border:1.5px solid var(--pen-soft); border-radius:999px; font-family:inherit; font-size:1.0625rem; font-weight:400;
+}
+html[data-heft="on"] .add-btn:hover{ background:var(--marker); border-color:var(--pen); }
+html[data-heft="on"] .add-btn[hidden]{ display:none; }
+html[data-heft="on"] .add-btn:active{ background:var(--marker); }
+
+/* ---------- 3. Advents-Popup: im Heft-Look wurde der Text blau auf Dunkelgrün (unlesbar) ---------- */
+html[data-heft="on"] .adv-pop h2{ color:#fff; font-weight:400; text-decoration:none; }
+html[data-heft="on"] .adv-pop p{ color:rgba(255,255,255,.9); font-size:1.0625rem; }
+html[data-heft="on"] .adv-pop-go{ color:#173b2c; }
+html[data-heft="on"] .adv-pop-later{ color:rgba(255,255,255,.78); }
+
+/* ---------- 4. Feinschliff Startseite ---------- */
+/* Suchfeld: Fokus als ruhiger Ring statt Sprung */
+.searchbar .searchwrap input{ transition:box-shadow .25s var(--rh-out), background-color .25s; }
+/* Kartenliste: sanftes Nachrücken beim Filtern, ohne dass Karten springen */
+.list{ scroll-margin-top:72px; }
+/* Textmarkierung beim Tippen auf Karten verhindern (Gesten fühlen sich sonst „klebrig“ an) */
+.rule-card, .tile, .chip, .layout-btn, .filter-btn, .add-btn, .sq-btn{ -webkit-user-select:none; user-select:none; -webkit-touch-callout:none; }
+/* Der Text der Regel selbst bleibt markierbar */
+.overlay-body, .overlay-body *{ -webkit-user-select:text; user-select:text; -webkit-touch-callout:default; }
+/* Panels und Dialoge: Scrollen zieht die Seite dahinter nicht mit */
+.filter-panel, .overlay, .overlay-body, .news-card, .dlg, .acct-menu{ overscroll-behavior:contain; }
+
+/* ---------- 5. Weniger Bewegung respektieren (Ergänzung) ---------- */
+@media (prefers-reduced-motion:reduce){
+  .adv-top, .adv-pop-door, .adv-pop-snow{ animation:none !important; }
+  .adv-pop-back, .adv-pop{ transition-duration:.01ms !important; }
+}
