@@ -58,3 +58,10 @@ html[data-heft="on"] .adv-pop-later{ color:rgba(255,255,255,.78); }
   .adv-top, .adv-pop-door, .adv-pop-snow{ animation:none !important; }
   .adv-pop-back, .adv-pop{ transition-duration:.01ms !important; }
 }
+
+/* ---------- 6. Leerer Zustand (Suche ohne Treffer) ---------- */
+/* Reihenfolge jetzt: erst „Keine Treffer“ + Zurücksetzen, danach der Einreichen-Hinweis (vorher stand er darüber). */
+.empty-state{ padding-block:44px 12px; }
+.submit-hint{ margin-top:0; }
+/* Patrick Hand gibt es nur in 400: fetter Titel wirkte verschmiert */
+html[data-heft="on"] .empty-state .big{ font-weight:400; font-size:1.375rem; }
