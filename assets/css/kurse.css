@@ -557,3 +557,12 @@ main:has(#pcSec.has-tabbar) #kHero{ display:none; }
 html[data-heft="on"] :is(.k-stats .k-tok .ic,.k-tok-t .ic){ color:var(--pen); }
 .pc-seg button.locked{ display:inline-flex; align-items:center; justify-content:center; gap:4px; }
 .pc-seg button.locked .ic{ flex:none; }
+
+/* Test: gespeicherte Tests, Drucken */
+.k-set{ flex-wrap:wrap; align-items:center; }
+.k-set > div:first-child{ flex:1 1 200px; min-width:0; }
+.k-set-act{ display:flex; flex-wrap:wrap; gap:6px; align-items:center; }
+.k-set-act .ic{ margin-right:3px; }
+.k-print-opts{ flex-basis:100%; display:flex; flex-wrap:wrap; gap:8px; margin-top:8px; }
+.k-print-opts .ai-btn{ flex:1 1 160px; }
+.k-set.k-new-set{ outline:2px solid var(--accent); outline-offset:2px; }

@@ -737,28 +737,146 @@
   const GRADES = [[92, 1, 'sehr gut'], [81, 2, 'gut'], [67, 3, 'befriedigend'], [50, 4, 'ausreichend'], [30, 5, 'mangelhaft'], [0, 6, 'ungenügend']];
   const gradeOf = p => GRADES.find(g => p >= g[0]);
   const fmtTime = sec => Math.floor(sec / 60) + ':' + String(Math.floor(sec % 60)).padStart(2, '0');
-  const testCfg = {n: 10, min: 0};
+  /* Test-Fragen: eigene, von der KI neu geschriebene Fragen (nicht die aus den Lektionen), wählbare Schwierigkeit.
+     Erstellte Tests werden im Kurs gespeichert (k.testSets) – zum Wiederholen und Ausdrucken. */
+  const LEVELS = {leicht: 'Leicht', mittel: 'Mittel', schwer: 'Schwer'};
+  const LEVEL_HINT = {
+    leicht: 'LEICHT: Grundwissen und einfache Anwendungen, ein Rechenschritt, klare Formulierungen.',
+    mittel: 'MITTEL: typische Prüfungsaufgaben, zwei bis drei Schritte, Begriffe anwenden statt nur wiedergeben.',
+    schwer: 'SCHWER: anspruchsvolle Transferaufgaben, mehrere Schritte, Textaufgaben, Sonderfälle und knifflige Ablenker (falsche Antworten, die typische Fehler abbilden).'
+  };
+  const testCfg = {n: 10, min: 0, level: 'mittel', src: 'ki'};
+  const normQ = t => String(t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').trim();
+  const validQ = q => q && q.question && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length;
+
   function renderTest(k, body){
     const pool = k.units.flatMap(u => u.lessons.flatMap(l => l.questions.map(q => Object.assign({}, q, {from: l.title}))));
-    k.tests = k.tests || [];
-    if(testCfg.n > pool.length) testCfg.n = 0;
-    const seg = (name, val, opts) => '<div class="pc-seg k-seg" role="radiogroup" data-k="' + name + '">' + opts.map(([v, l]) => '<button type="button" role="radio" data-v="' + v + '" aria-checked="' + (v === val) + '" class="' + (v === val ? 'on' : '') + '">' + l + '</button>').join('') + '</div>';
+    k.tests = k.tests || []; k.testSets = k.testSets || [];
+    const c = COST(), billing = RH.cfg().billing.enabled;
+    if(testCfg.src === 'pfad' && testCfg.n > pool.length) testCfg.n = 0;
+    if(testCfg.src === 'ki' && !testCfg.n) testCfg.n = 10;
+    const seg = (name, val, opts) => '<div class="pc-seg k-seg" role="radiogroup" data-k="' + name + '">' + opts.map(([v, l, off]) => '<button type="button" role="radio" data-v="' + v + '" aria-checked="' + (v === val && !off) + '" class="' + (v === val && !off ? 'on' : '') + (off ? ' locked' : '') + '"' + (off ? ' disabled title="' + esc(off) + '"' : '') + '>' + (off ? icon('lock', 13) : '') + l + '</button>').join('') + '</div>';
     const best = k.tests.reduce((b, t) => !b || t.pct > b.pct ? t : b, null);
+    const when = t => new Date(t).toLocaleString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
+    const bestOf = id => k.tests.filter(t => t.set === id).reduce((b, t) => !b || t.pct > b.pct ? t : b, null);
+    const ki = testCfg.src === 'ki';
     body.innerHTML =
       '<div class="k-form k-test-setup">' +
         '<h4 class="k-form-h">Teste dich wie in einer Prüfung</h4>' +
-        '<p class="k-form-p">Fragen aus dem ganzen Kurs, gemischt. Du siehst erst am Ende, was richtig war – mit Note und allen Lösungen.</p>' +
-        '<span class="k-lbl">Fragen</span>' + seg('n', testCfg.n, [[10, '10'], [20, '20'], [0, 'Alle ' + pool.length]].filter(([v]) => v < pool.length)) +
+        '<p class="k-form-p">' + (ki ? 'Die KI schreibt neue Prüfungsfragen zu deinem Kurs – andere als beim Lernen. Du siehst erst am Ende, was richtig war – mit Note und allen Lösungen.' : 'Fragen aus deinen Lektionen, gemischt. Kostet nichts, aber du kennst die Fragen schon vom Lernen.') + '</p>' +
+        '<span class="k-lbl">Fragen</span>' + seg('src', testCfg.src, [['ki', 'Neue Fragen'], ['pfad', 'Aus den Lektionen']]) +
+        (ki ? '<span class="k-lbl">Schwierigkeit</span>' + seg('level', testCfg.level, Object.entries(LEVELS)) : '') +
+        '<span class="k-lbl">Anzahl</span>' + seg('n', testCfg.n, ki ? [[10, '10'], [20, '20']] : [[10, '10'], [20, '20'], [0, 'Alle ' + pool.length]].filter(([v]) => v < pool.length)) +
         '<span class="k-lbl">Zeitlimit</span>' + seg('min', testCfg.min, [[0, 'Ohne'], [10, '10 Min.'], [20, '20 Min.'], [45, '45 Min.']]) +
-        '<button type="button" class="ai-btn" id="kTestGo"' + (pool.length < 3 ? ' disabled' : '') + '>Test starten</button>' +
+        '<p class="pc-small" id="kTestCost"></p>' +
+        '<div class="u-msg" id="kTestMsg" role="status" aria-live="polite"></div>' +
+        '<button type="button" class="ai-btn" id="kTestGo"' + (!ki && pool.length < 3 ? ' disabled' : '') + '>' + (ki ? 'Test erstellen' + (billing ? ' · ' + c.kurs + ' Token' : '') : 'Test starten') + '</button>' +
       '</div>' +
+      (k.testSets.length
+        ? '<div class="k-sec-h"><h3 class="k-h">Erstellte Tests</h3></div><div class="k-clist k-sets">' + k.testSets.map(s => { const b = bestOf(s.id);
+            return '<div class="k-c k-set" data-set="' + esc(s.id) + '"><div><b>' + LEVELS[s.level] + ' · ' + plural(s.questions.length, 'Frage', 'Fragen') + '</b><span>' + when(s.created) + (b ? ' · bestes Ergebnis: Note ' + b.grade : ' · noch nicht geschrieben') + '</span></div>' +
+              '<span class="k-set-act"><button type="button" class="k-c-act" data-go="' + esc(s.id) + '">' + icon('play', 14, true) + 'Starten</button><button type="button" class="k-c-act" data-print="' + esc(s.id) + '" aria-expanded="false">Drucken</button><button type="button" class="k-c-del" data-sdel="' + esc(s.id) + '" aria-label="Test löschen">Löschen</button></span>' +
+              '<div class="k-print-opts is-hidden"><button type="button" class="ai-btn ghost" data-pr="' + esc(s.id) + '" data-sol="0">Nur Testbogen</button><button type="button" class="ai-btn" data-pr="' + esc(s.id) + '" data-sol="1">Mit Lösungsblatt</button></div></div>'; }).join('') + '</div>'
+        : '') +
       (k.tests.length
-        ? '<div class="k-sec-h"><h3 class="k-h">Deine Tests</h3>' + (best ? '<span class="k-best">Bestes Ergebnis: Note ' + best.grade + ' · ' + best.pct + ' %</span>' : '') + '</div>' +
-          '<div class="k-clist">' + k.tests.slice().reverse().slice(0, 8).map(t => '<div class="k-c k-tr"><span class="k-grade g' + t.grade + '">' + t.grade + '</span><div><b>' + t.right + ' von ' + t.n + ' richtig · ' + t.pct + ' %</b><span>' + new Date(t.at).toLocaleString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'}) + ' · ' + fmtTime(t.secs) + ' min</span></div></div>').join('') + '</div>'
+        ? '<div class="k-sec-h"><h3 class="k-h">Deine Ergebnisse</h3>' + (best ? '<span class="k-best">Bestes Ergebnis: Note ' + best.grade + ' · ' + best.pct + ' %</span>' : '') + '</div>' +
+          '<div class="k-clist">' + k.tests.slice().reverse().slice(0, 8).map(t => '<div class="k-c k-tr"><span class="k-grade g' + t.grade + '">' + t.grade + '</span><div><b>' + t.right + ' von ' + t.n + ' richtig · ' + t.pct + ' %</b><span>' + (t.level ? LEVELS[t.level] + ' · ' : '') + when(t.at) + ' · ' + fmtTime(t.secs) + ' min</span></div></div>').join('') + '</div>'
         : '');
-    body.querySelectorAll('.k-seg').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if(!b) return; testCfg[g.dataset.k] = +b.dataset.v;
+
+    // Token prüfen: neue Fragen sind gesperrt, wenn das Guthaben nicht reicht
+    if(ki && billing){
+      const go = $('kTestGo'); go.disabled = true;
+      tokensLeft().then(left => { if(!go.isConnected) return; const el = $('kTestCost');
+        if(left < c.kurs){ el.innerHTML = icon('lock', 13) + ' Du hast noch ' + left + ' Token – ein neuer Test kostet ' + c.kurs + '. <a class="link" href="pro.html">Mehr Token</a> oder wähle „Aus den Lektionen“.'; }
+        else{ go.disabled = false; el.textContent = 'Kostet ' + c.kurs + ' Token' + (isFinite(left) ? ' · du hast ' + left + ' Token' : '') + '. Der Test wird gespeichert – wiederholen und drucken kostet nichts.'; } });
+    }
+    body.querySelectorAll('.k-test-setup .k-seg').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if(!b || b.disabled) return;
+      const key = g.dataset.k; testCfg[key] = key === 'n' || key === 'min' ? +b.dataset.v : b.dataset.v;
+      if(key === 'src') return renderTest(k, body);
       g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); });
-    $('kTestGo').onclick = () => exam(k, shuffle(pool).slice(0, testCfg.n || pool.length), testCfg.min);
+    $('kTestGo').onclick = () => ki ? createTest(k, body) : exam(k, shuffle(pool).slice(0, testCfg.n || pool.length), testCfg.min, {});
+    const sets = body.querySelector('.k-sets');
+    if(sets) sets.onclick = async e => {
+      const a = e.target.closest('[data-go],[data-print],[data-sdel],[data-pr]'); if(!a) return;
+      const s = k.testSets.find(x => x.id === (a.dataset.go || a.dataset.print || a.dataset.sdel || a.dataset.pr)); if(!s) return;
+      if(a.dataset.go) return exam(k, shuffle(s.questions), testCfg.min, {set: s.id, level: s.level});
+      if(a.dataset.print){ const o = a.closest('.k-set').querySelector('.k-print-opts'), open = o.classList.toggle('is-hidden') === false; a.setAttribute('aria-expanded', open); return; }
+      if(a.dataset.pr) return printSheet(k, {questions: s.questions, level: s.level, solutions: a.dataset.sol === '1'});
+      if(!await RH.confirm({title:'Test löschen?', text:'Der gespeicherte Test (' + LEVELS[s.level] + ', ' + plural(s.questions.length, 'Frage', 'Fragen') + ') wird gelöscht. Deine Ergebnisse bleiben.', ok:'Löschen', danger:true})) return;
+      k.testSets = k.testSets.filter(x => x !== s); save(k); renderTest(k, body);
+    };
+  }
+
+  // Neue Prüfungsfragen von der KI – ohne die Fragen aus den Lektionen und aus früheren Tests
+  async function createTest(k, body){
+    const lvl = testCfg.level, n = testCfg.n || 10;
+    const known = k.units.flatMap(u => u.lessons.flatMap(l => l.questions.map(q => q.question)));
+    const earlier = (k.testSets || []).flatMap(s => s.questions.map(q => q.question));
+    const box = body.querySelector('.k-test-setup'), L = loader(box, 'Test wird erstellt');
+    L.estimate(30, 0, ['Kurs wird gelesen', 'Prüfungsfragen werden geschrieben', 'Lösungen werden geprüft']);
+    try{
+      const notes = ('PRÜFUNGSTEST für den Kurs „' + k.title + '“. Erstelle ' + n + ' NEUE Prüfungsfragen (als Lektionen mit Fragen; Fragetypen gemischt: multiple_choice, true_false, fill_blank), jede mit kurzer Erklärung der Lösung.\n' +
+        'Schwierigkeit: ' + LEVEL_HINT[lvl] + '\n' +
+        'WICHTIG: Die Fragen dürfen NICHT mit diesen Lernfragen übereinstimmen und sie nicht nur umformulieren – andere Zahlen, andere Beispiele, andere Aufgabenstellungen:\n- ' + known.concat(earlier).slice(0, 80).join('\n- ') +
+        '\n\nZusammenfassung des Kurses:\n' + (k.summary || '')).slice(0, 9000);
+      const j = await RH.api('/api/kurs', {body:{topic: k.title, fach: k.fach || FACH_ID, rules: (k.rules || []).map(r => ({title: r.title, category: '', text: r.text})), files: [], notes}}).finally(() => refreshTok(true));
+      if(j.error) throw new Error(j.error);
+      const seen = new Set(known.concat(earlier).map(normQ));
+      const qs = [];
+      (j.units || []).forEach(u => (u.lessons || []).forEach(l => (l.questions || []).forEach(q => {
+        if(!validQ(q)) return; const key = normQ(q.question); if(!key || seen.has(key)) return; seen.add(key);
+        qs.push({type: q.type || 'multiple_choice', question: q.question, options: q.options.slice(), correctIndex: q.correctIndex, explanation: q.explanation || ''});
+      })));
+      if(qs.length < 3) throw new Error('Diesmal kamen zu wenige neue Fragen zurück. Bitte nochmal versuchen.');
+      const s = {id: 't' + uid(), level: lvl, created: Date.now(), questions: shuffle(qs).slice(0, n)};
+      k.testSets = [s].concat(k.testSets || []).slice(0, 12); await save(k);
+      L.stop(); renderTest(k, body);
+      RH.toast && RH.toast('Test erstellt: ' + plural(s.questions.length, 'Frage', 'Fragen'));
+      // gleich anbieten: schreiben oder ausdrucken
+      const row = body.querySelector('[data-set="' + s.id + '"]'); if(row){ row.classList.add('k-new-set'); row.scrollIntoView({block:'center'}); }
+    }catch(e){
+      L.stop(); if(!body.isConnected) return; renderTest(k, body);
+      const m = $('kTestMsg'); if(m){ m.innerHTML = esc(e.message || 'Das hat nicht geklappt. Bitte nochmal versuchen.') + (e.code === 'limit' ? ' <a class="link" href="pro.html">Mehr Token</a>' : ''); m.scrollIntoView({block:'center'}); }
+    }
+  }
+
+  /* ---------- Ausdrucken: Testbogen, Lösungsblatt oder eigenes Ergebnis ---------- */
+  // opt: {questions, level, solutions, answers (Index je Frage, nur beim Ergebnis), result}
+  function printSheet(k, opt){
+    const L = 'ABCDEFGH', qs = opt.questions, res = opt.result;
+    const box = (on, ok) => '<span class="bx' + (on ? ' on' : '') + (ok ? ' ok' : '') + '">' + (on ? '✕' : '') + '</span>';
+    const item = (q, i) => {
+      const a = opt.answers ? opt.answers[i] : null, opts = q.opts || q.options.map((t, n) => ({t, ok: n === q.correctIndex}));
+      const text = q.type === 'fill_blank' ? fx(q.question).replace(/_{2,}/, '<span class="blank"></span>') : fx(q.question);
+      let h = '<li class="q"><div class="qt">' + text + '</div><ol class="opts' + (opts.length === 2 ? ' two' : '') + '">' +
+        opts.map((o, n) => '<li>' + box(a === n, res && o.ok) + '<b>' + L[n] + '</b> ' + fx(o.t) + (res && o.ok ? ' <em>✓ richtig</em>' : '') + '</li>').join('') + '</ol>';
+      if(res && q.explanation) h += '<p class="ex">' + fx(q.explanation) + '</p>';
+      return h + '</li>';
+    };
+    const solutions = opt.solutions ? '<section class="sol"><h2>Lösungen</h2><ol>' + qs.map(q => { const opts = q.opts || q.options.map((t, n) => ({t, ok: n === q.correctIndex})), n = opts.findIndex(o => o.ok);
+        return '<li><b>' + L[n] + '</b> ' + fx(opts[n].t) + (q.explanation ? '<span> – ' + fx(q.explanation) + '</span>' : '') + '</li>'; }).join('') + '</ol>' +
+      '<p class="scale">Notenschlüssel: ' + GRADES.map(g => 'ab ' + g[0] + ' % → ' + g[1]).join(' · ') + '</p></section>' : '';
+    const html = '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>' + esc(k.title) + ' – Test</title><style>' +
+      '@page{ margin:16mm 15mm; } :root{ color-scheme:light; } html{ background:#fff; } *{ box-sizing:border-box; } body{ background:#fff; max-width:820px; padding:0 8px; font:11pt/1.45 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:#111; margin:0; }' +
+      'header{ border-bottom:2px solid #111; padding-bottom:8px; margin-bottom:14px; } h1{ font-size:17pt; margin:0 0 2px; } .meta{ color:#444; font-size:10pt; }' +
+      '.fields{ display:flex; gap:18px; margin-top:10px; font-size:10.5pt; } .fields span{ flex:1; border-bottom:1px solid #777; padding-bottom:2px; } .fields span.s{ flex:.45; }' +
+      'ol.qs{ padding-left:22px; margin:0; } li.q{ margin:0 0 14px; break-inside:avoid; page-break-inside:avoid; } .qt{ font-weight:600; margin-bottom:5px; }' +
+      'ol.opts{ list-style:none; padding:0; margin:0; display:grid; grid-template-columns:1fr 1fr; gap:4px 18px; } ol.opts.two{ grid-template-columns:auto auto; justify-content:start; }' +
+      'ol.opts li{ display:flex; gap:7px; align-items:baseline; } .bx{ flex:none; display:inline-flex; width:13px; height:13px; border:1.3px solid #222; border-radius:2px; font-size:9pt; line-height:1; align-items:center; justify-content:center; transform:translateY(2px); } .bx.ok{ border-color:#0a7a2f; }' +
+      'em{ color:#0a7a2f; font-style:normal; font-size:9.5pt; } .ex{ margin:4px 0 0; color:#444; font-size:10pt; } .blank{ display:inline-block; min-width:90px; border-bottom:1px solid #222; }' +
+      '.res{ margin:0 0 14px; padding:8px 10px; border:1.5px solid #111; border-radius:6px; font-weight:600; }' +
+      '.sol{ break-before:page; page-break-before:always; } .sol h2{ font-size:15pt; border-bottom:2px solid #111; padding-bottom:6px; } .sol li{ margin-bottom:6px; } .sol span{ color:#444; } .scale{ margin-top:14px; font-size:9.5pt; color:#444; }' +
+      'sub,sup{ font-size:75%; line-height:0; }' +
+      '</style></head><body><header><h1>' + esc(k.title) + '</h1><div class="meta">' + (res ? 'Testergebnis' : 'Test') + (opt.level ? ' · Schwierigkeit: ' + LEVELS[opt.level] : '') + ' · ' + plural(qs.length, 'Frage', 'Fragen') + ' · Regelheft</div>' +
+      (res ? '' : '<div class="fields"><span>Name:</span><span class="s">Datum:</span><span class="s">Note:</span></div>') + '</header>' +
+      (res ? '<div class="res">Note ' + res.grade + ' · ' + res.right + ' von ' + qs.length + ' richtig · ' + res.pct + ' % · ' + new Date(res.at).toLocaleDateString('de-DE') + '</div>' : '') +
+      '<ol class="qs">' + qs.map(item).join('') + '</ol>' + solutions + '</body></html>';
+    // unsichtbarer Rahmen statt neuem Fenster (kein Popup-Blocker)
+    const fr = document.createElement('iframe');
+    fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(fr);
+    fr.onload = () => { setTimeout(() => { try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){} setTimeout(() => fr.remove(), 60000); }, 150); };
+    fr.srcdoc = html;
   }
 
   /* ---------- Nebenrechnung: Zeichenfläche für Stift (Apple Pencil) oder Finger/Maus ---------- */
@@ -823,7 +941,8 @@
     };
   }
 
-  function exam(k, qs, minutes){
+  function exam(k, qs, minutes, meta){
+    meta = meta || {};
     const ov = document.createElement('div'); ov.className = 'k-lesson k-exam'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Test: ' + k.title);
     document.body.appendChild(ov); document.body.classList.add('k-noscroll');
     const items = qs.map(q => { const o = q.options.map((t, i) => ({t, ok: i === q.correctIndex})); return {q, opts: q.type === 'true_false' ? o : shuffle(o), sel: null, ink: []}; });
@@ -869,14 +988,16 @@
       if(done) return; done = true; clearInterval(timer);
       const right = items.filter(x => x.sel != null && x.opts[x.sel].ok).length, pct = Math.round(right / items.length * 100), g = gradeOf(pct);
       const secs = Math.round((Date.now() - t0) / 1000), xp = right * 2 + (g[1] <= 2 ? 10 : 0);
-      k.tests = (k.tests || []).concat({at: Date.now(), n: items.length, right, pct, grade: g[1], secs}).slice(-30); save(k); addXp(xp);
+      const rec = {at: Date.now(), n: items.length, right, pct, grade: g[1], secs, level: meta.level, set: meta.set};
+      k.tests = (k.tests || []).concat(rec).slice(-30); save(k); addXp(xp);
       const wrong = items.filter(x => x.sel == null || !x.opts[x.sel].ok);
       ov.innerHTML = '<div class="k-l-top"><span></span></div><div class="k-l-body k-res">' + (timeUp ? '<p class="k-timeup">Die Zeit ist um – der Test wurde abgegeben.</p>' : '') +
         '<div class="k-grade-big g' + g[1] + '"><span>' + g[1] + '</span></div><h3>Note ' + g[1] + ' – ' + g[2] + '</h3><p class="page-lead">' + right + ' von ' + items.length + ' richtig</p>' +
         '<div class="k-res-st"><div><small>Ergebnis</small><b>' + pct + ' %</b></div><div><small>Zeit</small><b>' + fmtTime(secs) + '</b></div><div><small>XP</small><b>+' + xp + '</b></div></div>' +
         '<h4 class="k-review-h">Alle Lösungen</h4><ol class="k-review">' + items.map(x => { const ok = x.sel != null && x.opts[x.sel].ok, r = x.opts.find(o => o.ok);
           return '<li class="' + (ok ? 'ok' : 'bad') + '"><b>' + fx(x.q.question) + '</b>' + (ok ? '<span class="k-rv-a">' + icon('check', 14) + fx(r.t) + '</span>' : '<span class="k-rv-a">' + icon('x', 14) + (x.sel == null ? 'Nicht beantwortet' : fx(x.opts[x.sel].t)) + '</span><span class="k-rv-c">Richtig: ' + fx(r.t) + '</span>') + (x.q.explanation ? '<span class="k-rv-e">' + fx(x.q.explanation) + '</span>' : '') + '</li>'; }).join('') + '</ol></div>' +
-        '<div class="k-l-foot"><div class="k-l-fi">' + (wrong.length ? '<button type="button" class="ai-btn ghost" id="kWrongCards">' + plural(wrong.length, 'Fehler', 'Fehler') + ' als Karten lernen</button>' : '<span></span>') + '<button type="button" class="ai-btn" id="kEnd">Fertig</button></div></div>';
+        '<div class="k-l-foot"><div class="k-l-fi">' + (wrong.length ? '<button type="button" class="ai-btn ghost" id="kWrongCards">' + plural(wrong.length, 'Fehler', 'Fehler') + ' als Karten lernen</button>' : '<span></span>') + '<button type="button" class="ai-btn ghost" id="kPrintRes">Drucken</button><button type="button" class="ai-btn" id="kEnd">Fertig</button></div></div>';
+      $('kPrintRes').onclick = () => printSheet(k, {questions: items.map(x => Object.assign({}, x.q, {opts: x.opts})), answers: items.map(x => x.sel), level: meta.level, result: rec});
       $('kEnd').onclick = close; $('kEnd').focus();
       if(wrong.length) $('kWrongCards').onclick = () => {
         const have = new Set(k.flashcards.map(c => c.front.trim().toLowerCase()));
