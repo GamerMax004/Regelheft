@@ -169,3 +169,11 @@ NEU (15.11.2026): „Meine Kurse“ als eigene Seite
 - „Aus den Lektionen“ gibt es weiterhin kostenlos (dann mit den bekannten Lernfragen).
 - Drucken: bei jedem erstellten Test „Drucken“ → „Nur Testbogen“ (mit Feldern für Name, Datum, Note) oder „Mit Lösungsblatt“
   (Lösungen + Notenschlüssel auf eigener Seite). Nach dem Test druckt „Drucken“ das eigene Ergebnis mit Note, Antworten und Lösungen.
+- Schularbeit (08.12.2026): Test → „Schularbeit“ (Standard) statt nur Ankreuzen. Die KI stellt offene Aufgaben wie auf einem
+  Schularbeitsblatt: Angabe, Teilaufgaben a) b) c), Punkte je Teilaufgabe, Musterlösung mit Rechenweg. Schwierigkeit Leicht/Mittel/Schwer,
+  4/6/8 Aufgaben, Arbeitszeit ohne/25/50/100 Min. Kostet den Karten-Preis (über /api/karten, kein neuer Worker nötig).
+  Schreiben am Gerät (Antwortfelder je Teilaufgabe, Nebenrechnung mit Stift) → Korrektur: eigene Lösung neben der Musterlösung,
+  Punkte selbst vergeben → Note nach österreichischem Schlüssel (Sehr gut ab 89 %, Gut ab 76 %, Befriedigend ab 63 %, Genügend ab 50 %).
+  „Korrigieren“ geht auch für auf Papier geschriebene Schularbeiten. Drucken: Angabe mit Kopf (Name, Klasse, Datum, Punkte, Note),
+  Karo-Feldern zum Rechnen und Notenschlüssel; optional Lösungsblatt; nach der Korrektur auch das eigene Ergebnis.
+  Das bisherige Ankreuz-Quiz gibt es weiter unter „Quiz zum Ankreuzen“.

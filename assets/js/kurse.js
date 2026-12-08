@@ -371,7 +371,7 @@
   }
 
   /* ---------- Token: Preise aus der Konfiguration, Guthaben vom Konto ---------- */
-  const COST = () => Object.assign({kurs:40, tts:8}, (RH.cfg().billing || {}).costs || {});
+  const COST = () => Object.assign({kurs:40, karten:10, tts:8}, (RH.cfg().billing || {}).costs || {});
   const tokensLeft = () => refreshTok(true);
 
   /* ---------- Ladeanzeige: feste Größe (nichts springt), Fortschritt und ca. Restzeit ---------- */
@@ -745,9 +745,7 @@
     mittel: 'MITTEL: typische Prüfungsaufgaben, zwei bis drei Schritte, Begriffe anwenden statt nur wiedergeben.',
     schwer: 'SCHWER: anspruchsvolle Transferaufgaben, mehrere Schritte, Textaufgaben, Sonderfälle und knifflige Ablenker (falsche Antworten, die typische Fehler abbilden).'
   };
-  const testCfg = {n: 10, min: 0, level: 'mittel', src: 'ki'};
-  const normQ = t => String(t || '').toLowerCase().replace(/[^a-zäöüß0-9]+/g, ' ').trim();
-  const validQ = q => q && q.question && Array.isArray(q.options) && q.options.length >= 2 && Number.isInteger(q.correctIndex) && q.correctIndex >= 0 && q.correctIndex < q.options.length;
+  const testCfg = {kind: 'sa', n: 10, min: 0, level: 'mittel', src: 'ki', size: 6, saMin: 50};
 
   function renderTest(k, body){
     const pool = k.units.flatMap(u => u.lessons.flatMap(l => l.questions.map(q => Object.assign({}, q, {from: l.title}))));
@@ -756,53 +754,60 @@
     if(testCfg.src === 'pfad' && testCfg.n > pool.length) testCfg.n = 0;
     if(testCfg.src === 'ki' && !testCfg.n) testCfg.n = 10;
     const seg = (name, val, opts) => '<div class="pc-seg k-seg" role="radiogroup" data-k="' + name + '">' + opts.map(([v, l, off]) => '<button type="button" role="radio" data-v="' + v + '" aria-checked="' + (v === val && !off) + '" class="' + (v === val && !off ? 'on' : '') + (off ? ' locked' : '') + '"' + (off ? ' disabled title="' + esc(off) + '"' : '') + '>' + (off ? icon('lock', 13) : '') + l + '</button>').join('') + '</div>';
-    const best = k.tests.reduce((b, t) => !b || t.pct > b.pct ? t : b, null);
     const when = t => new Date(t).toLocaleString('de-DE', {weekday:'short', day:'2-digit', month:'2-digit', hour:'2-digit', minute:'2-digit'});
     const bestOf = id => k.tests.filter(t => t.set === id).reduce((b, t) => !b || t.pct > b.pct ? t : b, null);
-    const ki = testCfg.src === 'ki';
-    body.innerHTML =
-      '<div class="k-form k-test-setup">' +
-        '<h4 class="k-form-h">Teste dich wie in einer Prüfung</h4>' +
-        '<p class="k-form-p">' + (ki ? 'Die KI schreibt neue Prüfungsfragen zu deinem Kurs – andere als beim Lernen. Du siehst erst am Ende, was richtig war – mit Note und allen Lösungen.' : 'Fragen aus deinen Lektionen, gemischt. Kostet nichts, aber du kennst die Fragen schon vom Lernen.') + '</p>' +
+    const sa = testCfg.kind === 'sa', ki = !sa && testCfg.src === 'ki', paid = sa || ki, price = sa ? c.karten : c.kurs;
+    const setup = sa
+      ? '<p class="k-form-p">Wie eine echte Schularbeit: offene Aufgaben mit Teilaufgaben, Rechenweg und Punkten – andere Aufgaben als beim Lernen. Du schreibst sie am Gerät oder druckst sie aus und korrigierst danach mit der Musterlösung. Note nach dem Notenschlüssel (1–5).</p>' +
+        '<span class="k-lbl">Schwierigkeit</span>' + seg('level', testCfg.level, Object.entries(LEVELS)) +
+        '<span class="k-lbl">Umfang</span>' + seg('size', testCfg.size, [[4, '4 Aufgaben'], [6, '6 Aufgaben'], [8, '8 Aufgaben']]) +
+        '<span class="k-lbl">Arbeitszeit</span>' + seg('saMin', testCfg.saMin, [[0, 'Ohne'], [25, '25 Min.'], [50, '50 Min.'], [100, '100 Min.']])
+      : '<p class="k-form-p">' + (ki ? 'Die KI schreibt neue Fragen zum Ankreuzen – andere als beim Lernen. Du siehst erst am Ende, was richtig war.' : 'Fragen aus deinen Lektionen, gemischt. Kostet nichts, aber du kennst die Fragen schon vom Lernen.') + '</p>' +
         '<span class="k-lbl">Fragen</span>' + seg('src', testCfg.src, [['ki', 'Neue Fragen'], ['pfad', 'Aus den Lektionen']]) +
         (ki ? '<span class="k-lbl">Schwierigkeit</span>' + seg('level', testCfg.level, Object.entries(LEVELS)) : '') +
         '<span class="k-lbl">Anzahl</span>' + seg('n', testCfg.n, ki ? [[10, '10'], [20, '20']] : [[10, '10'], [20, '20'], [0, 'Alle ' + pool.length]].filter(([v]) => v < pool.length)) +
-        '<span class="k-lbl">Zeitlimit</span>' + seg('min', testCfg.min, [[0, 'Ohne'], [10, '10 Min.'], [20, '20 Min.'], [45, '45 Min.']]) +
+        '<span class="k-lbl">Zeitlimit</span>' + seg('min', testCfg.min, [[0, 'Ohne'], [10, '10 Min.'], [20, '20 Min.'], [45, '45 Min.']]);
+    const setRow = s => { const b = bestOf(s.id), isSa = s.kind === 'sa';
+      const head = isSa ? 'Schularbeit · ' + LEVELS[s.level] + ' · ' + plural(s.tasks.length, 'Aufgabe', 'Aufgaben') + ' · ' + saMax(s) + ' Punkte' : 'Quiz · ' + LEVELS[s.level] + ' · ' + plural(s.questions.length, 'Frage', 'Fragen');
+      return '<div class="k-c k-set" data-set="' + esc(s.id) + '"><div><b>' + head + '</b><span>' + when(s.created) + (s.minutes ? ' · ' + s.minutes + ' Min.' : '') + (b ? ' · bestes Ergebnis: Note ' + b.grade : ' · noch nicht geschrieben') + '</span></div>' +
+        '<span class="k-set-act"><button type="button" class="k-c-act" data-go="' + esc(s.id) + '">' + icon('play', 14, true) + (isSa ? 'Schreiben' : 'Starten') + '</button>' +
+        (isSa ? '<button type="button" class="k-c-act" data-fix="' + esc(s.id) + '" title="Auf Papier geschrieben? Hier mit der Musterlösung Punkte vergeben.">Korrigieren</button>' : '') +
+        '<button type="button" class="k-c-act" data-print="' + esc(s.id) + '" aria-expanded="false">Drucken</button><button type="button" class="k-c-del" data-sdel="' + esc(s.id) + '" aria-label="Löschen">Löschen</button></span>' +
+        '<div class="k-print-opts is-hidden"><button type="button" class="ai-btn ghost" data-pr="' + esc(s.id) + '" data-sol="0">' + (isSa ? 'Nur Angabe' : 'Nur Testbogen') + '</button><button type="button" class="ai-btn" data-pr="' + esc(s.id) + '" data-sol="1">' + (isSa ? 'Angabe + Lösungen' : 'Mit Lösungsblatt') + '</button></div></div>'; };
+    const resRow = t => '<div class="k-c k-tr"><span class="k-grade g' + t.grade + '">' + t.grade + '</span><div><b>' + (t.kind === 'sa' ? 'Schularbeit · ' + t.pts + ' von ' + t.max + ' Punkten · ' + t.pct + ' %' : t.right + ' von ' + t.n + ' richtig · ' + t.pct + ' %') + '</b><span>' + (t.level ? LEVELS[t.level] + ' · ' : '') + when(t.at) + (t.secs ? ' · ' + fmtTime(t.secs) + ' min' : '') + '</span></div></div>';
+    body.innerHTML =
+      '<div class="k-form k-test-setup">' +
+        '<h4 class="k-form-h">Teste dich wie in einer Prüfung</h4>' +
+        seg('kind', testCfg.kind, [['sa', 'Schularbeit'], ['quiz', 'Quiz zum Ankreuzen']]) + setup +
         '<p class="pc-small" id="kTestCost"></p>' +
         '<div class="u-msg" id="kTestMsg" role="status" aria-live="polite"></div>' +
-        '<button type="button" class="ai-btn" id="kTestGo"' + (!ki && pool.length < 3 ? ' disabled' : '') + '>' + (ki ? 'Test erstellen' + (billing ? ' · ' + c.kurs + ' Token' : '') : 'Test starten') + '</button>' +
+        '<button type="button" class="ai-btn" id="kTestGo"' + (!paid && pool.length < 3 ? ' disabled' : '') + '>' + (sa ? 'Schularbeit erstellen' : ki ? 'Test erstellen' : 'Test starten') + (paid && billing ? ' · ' + price + ' Token' : '') + '</button>' +
       '</div>' +
-      (k.testSets.length
-        ? '<div class="k-sec-h"><h3 class="k-h">Erstellte Tests</h3></div><div class="k-clist k-sets">' + k.testSets.map(s => { const b = bestOf(s.id);
-            return '<div class="k-c k-set" data-set="' + esc(s.id) + '"><div><b>' + LEVELS[s.level] + ' · ' + plural(s.questions.length, 'Frage', 'Fragen') + '</b><span>' + when(s.created) + (b ? ' · bestes Ergebnis: Note ' + b.grade : ' · noch nicht geschrieben') + '</span></div>' +
-              '<span class="k-set-act"><button type="button" class="k-c-act" data-go="' + esc(s.id) + '">' + icon('play', 14, true) + 'Starten</button><button type="button" class="k-c-act" data-print="' + esc(s.id) + '" aria-expanded="false">Drucken</button><button type="button" class="k-c-del" data-sdel="' + esc(s.id) + '" aria-label="Test löschen">Löschen</button></span>' +
-              '<div class="k-print-opts is-hidden"><button type="button" class="ai-btn ghost" data-pr="' + esc(s.id) + '" data-sol="0">Nur Testbogen</button><button type="button" class="ai-btn" data-pr="' + esc(s.id) + '" data-sol="1">Mit Lösungsblatt</button></div></div>'; }).join('') + '</div>'
-        : '') +
-      (k.tests.length
-        ? '<div class="k-sec-h"><h3 class="k-h">Deine Ergebnisse</h3>' + (best ? '<span class="k-best">Bestes Ergebnis: Note ' + best.grade + ' · ' + best.pct + ' %</span>' : '') + '</div>' +
-          '<div class="k-clist">' + k.tests.slice().reverse().slice(0, 8).map(t => '<div class="k-c k-tr"><span class="k-grade g' + t.grade + '">' + t.grade + '</span><div><b>' + t.right + ' von ' + t.n + ' richtig · ' + t.pct + ' %</b><span>' + (t.level ? LEVELS[t.level] + ' · ' : '') + when(t.at) + ' · ' + fmtTime(t.secs) + ' min</span></div></div>').join('') + '</div>'
-        : '');
+      (k.testSets.length ? '<div class="k-sec-h"><h3 class="k-h">Erstellte Tests</h3></div><div class="k-clist k-sets">' + k.testSets.map(setRow).join('') + '</div>' : '') +
+      (k.tests.length ? '<div class="k-sec-h"><h3 class="k-h">Deine Ergebnisse</h3></div><div class="k-clist">' + k.tests.slice().reverse().slice(0, 8).map(resRow).join('') + '</div>' : '');
 
-    // Token prüfen: neue Fragen sind gesperrt, wenn das Guthaben nicht reicht
-    if(ki && billing){
+    // Token prüfen: neue Tests sind gesperrt, wenn das Guthaben nicht reicht
+    if(paid && billing){
       const go = $('kTestGo'); go.disabled = true;
       tokensLeft().then(left => { if(!go.isConnected) return; const el = $('kTestCost');
-        if(left < c.kurs){ el.innerHTML = icon('lock', 13) + ' Du hast noch ' + left + ' Token – ein neuer Test kostet ' + c.kurs + '. <a class="link" href="pro.html">Mehr Token</a> oder wähle „Aus den Lektionen“.'; }
-        else{ go.disabled = false; el.textContent = 'Kostet ' + c.kurs + ' Token' + (isFinite(left) ? ' · du hast ' + left + ' Token' : '') + '. Der Test wird gespeichert – wiederholen und drucken kostet nichts.'; } });
+        if(left < price){ el.innerHTML = icon('lock', 13) + ' Du hast noch ' + left + ' Token – ' + (sa ? 'eine Schularbeit' : 'ein neuer Test') + ' kostet ' + price + '. <a class="link" href="pro.html">Mehr Token</a>'; }
+        else{ go.disabled = false; el.textContent = 'Kostet ' + price + ' Token' + (isFinite(left) ? ' · du hast ' + left + ' Token' : '') + '. Wird gespeichert – nochmal schreiben, korrigieren und drucken kostet nichts.'; } });
     }
     body.querySelectorAll('.k-test-setup .k-seg').forEach(g => g.onclick = e => { const b = e.target.closest('[data-v]'); if(!b || b.disabled) return;
-      const key = g.dataset.k; testCfg[key] = key === 'n' || key === 'min' ? +b.dataset.v : b.dataset.v;
-      if(key === 'src') return renderTest(k, body);
+      const key = g.dataset.k; testCfg[key] = ['n', 'min', 'size', 'saMin'].includes(key) ? +b.dataset.v : b.dataset.v;
+      if(key === 'src' || key === 'kind') return renderTest(k, body);
       g.querySelectorAll('button').forEach(x => { x.classList.toggle('on', x === b); x.setAttribute('aria-checked', x === b); }); });
-    $('kTestGo').onclick = () => ki ? createTest(k, body) : exam(k, shuffle(pool).slice(0, testCfg.n || pool.length), testCfg.min, {});
+    $('kTestGo').onclick = () => sa ? createSA(k, body) : ki ? createTest(k, body) : exam(k, shuffle(pool).slice(0, testCfg.n || pool.length), testCfg.min, {});
     const sets = body.querySelector('.k-sets');
     if(sets) sets.onclick = async e => {
-      const a = e.target.closest('[data-go],[data-print],[data-sdel],[data-pr]'); if(!a) return;
-      const s = k.testSets.find(x => x.id === (a.dataset.go || a.dataset.print || a.dataset.sdel || a.dataset.pr)); if(!s) return;
-      if(a.dataset.go) return exam(k, shuffle(s.questions), testCfg.min, {set: s.id, level: s.level});
+      const a = e.target.closest('[data-go],[data-fix],[data-print],[data-sdel],[data-pr]'); if(!a) return;
+      const s = k.testSets.find(x => x.id === (a.dataset.go || a.dataset.fix || a.dataset.print || a.dataset.sdel || a.dataset.pr)); if(!s) return;
+      const isSa = s.kind === 'sa';
+      if(a.dataset.go) return isSa ? saExam(k, s) : exam(k, shuffle(s.questions), testCfg.min, {set: s.id, level: s.level});
+      if(a.dataset.fix) return saCorrect(k, s, null, 0);
       if(a.dataset.print){ const o = a.closest('.k-set').querySelector('.k-print-opts'), open = o.classList.toggle('is-hidden') === false; a.setAttribute('aria-expanded', open); return; }
-      if(a.dataset.pr) return printSheet(k, {questions: s.questions, level: s.level, solutions: a.dataset.sol === '1'});
-      if(!await RH.confirm({title:'Test löschen?', text:'Der gespeicherte Test (' + LEVELS[s.level] + ', ' + plural(s.questions.length, 'Frage', 'Fragen') + ') wird gelöscht. Deine Ergebnisse bleiben.', ok:'Löschen', danger:true})) return;
+      if(a.dataset.pr) return isSa ? printSA(k, s, {solutions: a.dataset.sol === '1'}) : printSheet(k, {questions: s.questions, level: s.level, solutions: a.dataset.sol === '1'});
+      if(!await RH.confirm({title: isSa ? 'Schularbeit löschen?' : 'Test löschen?', text:'Die gespeicherte Angabe wird gelöscht. Deine Ergebnisse bleiben.', ok:'Löschen', danger:true})) return;
       k.testSets = k.testSets.filter(x => x !== s); save(k); renderTest(k, body);
     };
   }
@@ -872,6 +877,212 @@
       (res ? '<div class="res">Note ' + res.grade + ' · ' + res.right + ' von ' + qs.length + ' richtig · ' + res.pct + ' % · ' + new Date(res.at).toLocaleDateString('de-DE') + '</div>' : '') +
       '<ol class="qs">' + qs.map(item).join('') + '</ol>' + solutions + '</body></html>';
     // unsichtbarer Rahmen statt neuem Fenster (kein Popup-Blocker)
+    const fr = document.createElement('iframe');
+    fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
+    document.body.appendChild(fr);
+    fr.onload = () => { setTimeout(() => { try{ fr.contentWindow.focus(); fr.contentWindow.print(); }catch(e){} setTimeout(() => fr.remove(), 60000); }, 150); };
+    fr.srcdoc = html;
+  }
+
+  /* ================= Schularbeit: offene Aufgaben mit Teilaufgaben, Punkten und Musterlösung =================
+     Die Aufgaben schreibt die KI über /api/karten (Vorderseite = Aufgabe, Rückseite = Musterlösung).
+     Korrigiert wird selbst mit der Musterlösung; Note nach dem österreichischen Notenschlüssel. */
+  const GRADES_AT = [[89, 1, 'Sehr gut'], [76, 2, 'Gut'], [63, 3, 'Befriedigend'], [50, 4, 'Genügend'], [0, 5, 'Nicht genügend']];
+  const gradeAT = p => GRADES_AT.find(g => p >= g[0]);
+  const SA_PTS = {leicht: 4, mittel: 6, schwer: 8};   // Punkte je Aufgabe, falls die KI keine angibt
+  const saMax = s => s.tasks.reduce((n, t) => n + t.points, 0);
+  // Notenschlüssel in Punkten: ab wie vielen Punkten welche Note
+  const saKey = max => GRADES_AT.map(g => ({grade: g[1], name: g[2], from: Math.ceil(max * g[0] / 100)}));
+  const saRange = (key, ix, max) => { const a = key[ix].from, b = ix ? key[ix - 1].from - 1 : max; return a >= b ? String(Math.max(a, b)) : a + '–' + b; };
+  // Aufgabentext: Zeilenmarker der Karten entfernen, Hoch-/Tiefstellen, Zeilenumbrüche behalten
+  const saText = t => String(t == null ? '' : t).split('\n').map(l => fx(l.replace(/^(\$ |## |! |- )/, '').replace(/ ‖ /g, ' – ')).replace(/\{([^{}]*)\}/g, '$1')).join('<br>');
+  const PTS_RE = /\s*\((\d{1,2})\s*(?:P|Pkt\.?|Punkte?)\)\s*$/i;
+
+  // Karte der KI → Aufgabe {text, sub:[{l, t, p}], points, solution}
+  function parseTask(c, lvl){
+    let f = String(c.front || '').trim(), total = null;
+    const m = f.match(/^\s*\[(\d{1,2})\s*(?:P|Pkt\.?|Punkte?)\]\s*/i); if(m){ total = +m[1]; f = f.slice(m[0].length); }
+    const parts = f.split(/(?:^|\n|\s)([a-h])\)\s+/);
+    const text = parts[0].trim(), sub = [];
+    for(let i = 1; i + 1 < parts.length; i += 2){
+      let t = parts[i + 1].trim(), p = null; const pm = t.match(PTS_RE); if(pm){ p = +pm[1]; t = t.replace(PTS_RE, '').trim(); }
+      sub.push({l: parts[i], t, p});
+    }
+    // Teilaufgaben nur, wenn sie der Reihe nach a), b), … heißen
+    const ok = sub.length >= 2 && sub.every((s, i) => s.l === 'abcdefgh'[i]);
+    const subs = ok ? sub : [];
+    const body = ok ? text : f.replace(PTS_RE, '').trim();
+    let points = subs.length && subs.every(s => s.p) ? subs.reduce((n, s) => n + s.p, 0) : (total || (f.match(PTS_RE) ? +f.match(PTS_RE)[1] : null) || SA_PTS[lvl] || 6);
+    points = Math.max(1, Math.min(20, points));
+    if(subs.length && !subs.every(s => s.p)){   // Punkte gleichmäßig auf die Teilaufgaben verteilen
+      const each = Math.max(1, Math.floor(points / subs.length)); subs.forEach((s, i) => { s.p = i === subs.length - 1 ? Math.max(1, points - each * (subs.length - 1)) : each; });
+      points = subs.reduce((n, s) => n + s.p, 0);
+    }
+    return {text: body, sub: subs.map(s => ({l: s.l, t: s.t, p: s.p})), points, solution: String(c.back || '').trim()};
+  }
+
+  async function createSA(k, body){
+    const lvl = testCfg.level, n = testCfg.size, per = SA_PTS[lvl];
+    const known = k.units.flatMap(u => u.lessons.flatMap(l => l.questions.map(q => ({front: q.question, back: (q.options || [])[q.correctIndex] || ''}))));
+    const earlier = (k.testSets || []).filter(s => s.kind === 'sa').flatMap(s => s.tasks.map(t => ({front: t.text + ' ' + t.sub.map(x => x.t).join(' '), back: ''})));
+    const box = body.querySelector('.k-test-setup'), L = loader(box, 'Schularbeit wird erstellt');
+    L.estimate(10 + n * 4, 0, ['Kurs wird gelesen', 'Aufgaben werden gestellt', 'Musterlösungen werden geschrieben', 'Punkte werden verteilt']);
+    try{
+      const howto = 'AUFTRAG: Erstelle eine SCHULARBEIT wie an einer österreichischen Schule – KEINE Karteikarten, KEIN Multiple-Choice, KEINE Wahr/Falsch-Fragen. Jede Karte ist GENAU EINE Schularbeitsaufgabe.\n' +
+        'Vorderseite: beginnt mit der Punktezahl in eckigen Klammern, z. B. „[' + per + ' P]“. Danach die Angabe wie auf einem Schularbeitsblatt (konkrete Zahlen, Alltagssituation, Skizzenbeschreibung falls nötig). ' +
+        'Meist 2–4 Teilaufgaben, jede in einer EIGENEN Zeile mit „a)“, „b)“, „c)“ und den Punkten am Ende, z. B. „a) Berechne den Flächeninhalt. (2 P)“. Verwende Operatoren wie berechne, begründe, erkläre, stelle dar, überprüfe, interpretiere.\n' +
+        'Rückseite: vollständige Musterlösung zu jeder Teilaufgabe mit Rechenweg und Ergebnis, mit „a)“, „b)“ … beschriftet, dazu kurz, wofür es die Punkte gibt.\n' +
+        'Mische Aufgabentypen: Rechenaufgabe, Textaufgabe aus dem Alltag, Begründen/Erklären, Darstellen/Zeichnen, Fehler finden und verbessern. Aufgaben steigen im Schwierigkeitsgrad. Insgesamt etwa ' + (n * per) + ' Punkte.\n' +
+        'Schwierigkeit: ' + LEVEL_HINT[lvl] + '\nNicht die Lernfragen des Kurses wiederverwenden.';
+      const j = await RH.api('/api/karten', {body:{fach: k.fach || FACH_ID, title: k.title, summary: (howto + '\n\nKursinhalt:\n' + (k.summary || '')).slice(0, 9000), count: n, art: 'aufgaben',
+        focus: 'Schularbeit (' + LEVELS[lvl] + '): offene Aufgaben mit Teilaufgaben a) b) c), Punkten [x P] und Musterlösung mit Rechenweg',
+        rules: (k.rules || []).map(r => ({title: r.title, text: r.text})), cards: known.concat(earlier).slice(0, 120)}}).finally(() => refreshTok(true));
+      if(j.error) throw new Error(j.error);
+      const tasks = (j.flashcards || []).filter(c => c && c.front && c.back).map(c => parseTask(c, lvl)).filter(t => t.text || t.sub.length).slice(0, n);
+      if(tasks.length < 2) throw new Error('Diesmal kamen zu wenige Aufgaben zurück. Bitte nochmal versuchen.');
+      const s = {id: 's' + uid(), kind: 'sa', level: lvl, created: Date.now(), minutes: testCfg.saMin, tasks};
+      k.testSets = [s].concat(k.testSets || []).slice(0, 12); await save(k);
+      L.stop(); renderTest(k, body);
+      RH.toast && RH.toast('Schularbeit erstellt: ' + plural(tasks.length, 'Aufgabe', 'Aufgaben') + ', ' + saMax(s) + ' Punkte');
+      const row = body.querySelector('[data-set="' + s.id + '"]'); if(row){ row.classList.add('k-new-set'); row.scrollIntoView({block:'center'}); }
+    }catch(e){
+      L.stop(); if(!body.isConnected) return; renderTest(k, body);
+      const m = $('kTestMsg'); if(m){ m.innerHTML = esc(e.message || 'Das hat nicht geklappt. Bitte nochmal versuchen.') + (e.code === 'limit' ? ' <a class="link" href="pro.html">Mehr Token</a>' : ''); m.scrollIntoView({block:'center'}); }
+    }
+  }
+
+  /* ---- Schularbeit am Gerät schreiben ---- */
+  function saExam(k, s){
+    const ov = document.createElement('div'); ov.className = 'k-lesson k-exam k-sa'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Schularbeit: ' + k.title);
+    document.body.appendChild(ov); document.body.classList.add('k-noscroll');
+    const items = s.tasks.map(t => ({t, ans: t.sub.length ? t.sub.map(() => '') : [''], ink: []}));
+    const t0 = Date.now(), end = s.minutes ? t0 + s.minutes * 60000 : 0;
+    let i = 0, timer = null, done = false, padOpen = penKnown();
+    ov.addEventListener('pointerdown', e => { if(e.pointerType === 'pen' && !penKnown()){ penSeen(); if(!padOpen){ padOpen = true; draw(); } } }, true);
+    const close = () => { clearInterval(timer); document.removeEventListener('keydown', key); ov.remove(); document.body.classList.remove('k-noscroll'); renderKurs(k, 'test'); };
+    const worked = x => x.ans.some(a => a.trim()) || x.ink.length;
+    const answered = () => items.filter(worked).length;
+    function tick(){
+      const el = ov.querySelector('.k-timer'); if(!el) return;
+      if(end){ const left = Math.max(0, (end - Date.now()) / 1000); el.innerHTML = icon('timer', 16) + fmtTime(left); el.classList.toggle('warn', left < 120); if(left <= 0) finish(true); }
+      else el.innerHTML = icon('timer', 16) + fmtTime((Date.now() - t0) / 1000);
+    }
+    function draw(){
+      const it = items[i], t = it.t, last = i === items.length - 1;
+      const field = (n, label) => '<label class="k-sa-lbl" for="kSaA' + n + '">' + label + '</label><textarea class="pc-input k-sa-ans" id="kSaA' + n + '" data-n="' + n + '" rows="' + Math.min(9, 3 + Math.round(t.points / 2)) + '" placeholder="Rechenweg und Antwort …">' + esc(it.ans[n]) + '</textarea>';
+      ov.innerHTML = '<div class="k-l-top"><button type="button" class="k-l-x" id="kLx" aria-label="Schularbeit abbrechen">' + icon('x', 22) + '</button><div class="p-progress"><i style="width:' + (answered() / items.length * 100) + '%"></i></div>' +
+        '<button type="button" class="k-pen-btn' + (padOpen ? ' on' : '') + '" id="kPenBtn" aria-pressed="' + padOpen + '" title="Nebenrechnung">' + icon('pencil', 16) + '<span> Nebenrechnung</span></button><span class="k-timer" aria-live="off"></span></div>' +
+        '<div class="k-l-body' + (padOpen ? ' with-pad' : '') + '"><div class="k-qnav" role="tablist" aria-label="Aufgaben">' + items.map((x, n) => '<button type="button" role="tab" data-q="' + n + '" aria-selected="' + (n === i) + '" class="' + (n === i ? 'on ' : '') + (worked(x) ? 'ans' : '') + '" aria-label="Aufgabe ' + (n + 1) + '">' + (n + 1) + '</button>').join('') + '</div>' +
+        '<div class="k-ex-grid"><div class="k-ex-main"><div class="p-label">Aufgabe ' + (i + 1) + ' von ' + items.length + ' · ' + plural(t.points, 'Punkt', 'Punkte') + '</div>' +
+          (t.text ? '<div class="k-sa-text">' + saText(t.text) + '</div>' : '') +
+          (t.sub.length ? t.sub.map((x, n) => '<div class="k-sa-sub"><div class="k-sa-q"><b>' + x.l + ')</b> <span>' + saText(x.t) + '</span><em>' + x.p + ' P</em></div>' + field(n, 'Deine Lösung zu ' + x.l + ')') + '</div>').join('') : field(0, 'Deine Lösung')) +
+        '</div>' + (padOpen ? '<div class="k-scratch" id="kScratch"></div>' : '') + '</div></div>' +
+        '<div class="k-l-foot"><div class="k-l-fi"><button type="button" class="ai-btn ghost" id="kPrev"' + (i ? '' : ' disabled') + '>Zurück</button><span class="k-fb"><span>' + answered() + ' von ' + items.length + ' bearbeitet</span></span>' +
+        '<button type="button" class="ai-btn" id="kNx">' + (last ? 'Abgeben' : 'Weiter') + '</button></div></div>';
+      tick();
+      ov.querySelectorAll('.k-sa-ans').forEach(ta => ta.oninput = () => { it.ans[+ta.dataset.n] = ta.value;   // Zähler und Fortschritt mitführen, ohne neu zu zeichnen
+        const f = ov.querySelector('.k-l-foot .k-fb span'); if(f) f.textContent = answered() + ' von ' + items.length + ' bearbeitet';
+        const nb = ov.querySelector('.k-qnav [data-q="' + i + '"]'); if(nb) nb.classList.toggle('ans', !!worked(it));
+        const pr = ov.querySelector('.p-progress i'); if(pr) pr.style.width = (answered() / items.length * 100) + '%'; });
+      $('kLx').onclick = async () => { if(await RH.confirm({title:'Schularbeit abbrechen?', text:'Deine Antworten gehen verloren.', ok:'Abbrechen', danger:true})) close(); };
+      ov.querySelector('.k-qnav').onclick = e => { const b = e.target.closest('[data-q]'); if(b){ i = +b.dataset.q; draw(); } };
+      $('kPrev').onclick = () => { if(i){ i--; draw(); } };
+      $('kNx').onclick = () => last ? submit() : (i++, draw());
+      $('kPenBtn').onclick = () => { padOpen = !padOpen; draw(); };
+      if(padOpen) scratchPad($('kScratch'), it);
+      const cur = ov.querySelector('.k-qnav .on'); if(cur) cur.scrollIntoView({block:'nearest', inline:'center'});
+      ov.querySelector('.k-l-body').scrollTop = 0;
+    }
+    async function submit(){
+      const open = items.length - answered();
+      if(open && !await RH.confirm({title:'Schularbeit abgeben?', text: plural(open, 'Aufgabe ist', 'Aufgaben sind') + ' noch leer.', ok:'Abgeben'})) return;
+      finish(false);
+    }
+    function finish(timeUp){
+      if(done) return; done = true; clearInterval(timer);
+      document.removeEventListener('keydown', key); ov.remove(); document.body.classList.remove('k-noscroll');
+      saCorrect(k, s, items.map(x => x.ans), Math.round((Date.now() - t0) / 1000), timeUp);
+    }
+    function key(e){
+      if(done || !ov.isConnected || e.target.closest('input,textarea')) return;
+      if(e.key === 'ArrowRight' && i < items.length - 1){ i++; draw(); }
+      else if(e.key === 'ArrowLeft' && i){ i--; draw(); }
+    }
+    document.addEventListener('keydown', key);
+    timer = setInterval(tick, 500);
+    draw();
+  }
+
+  /* ---- Korrigieren: Antwort neben Musterlösung, Punkte selbst vergeben, dann Note ---- */
+  function saCorrect(k, s, answers, secs, timeUp){
+    const ov = document.createElement('div'); ov.className = 'k-lesson k-exam k-sa'; ov.setAttribute('role', 'dialog'); ov.setAttribute('aria-modal', 'true'); ov.setAttribute('aria-label', 'Schularbeit korrigieren');
+    document.body.appendChild(ov); document.body.classList.add('k-noscroll');
+    const max = saMax(s), pts = s.tasks.map(t => t.sub.length ? t.sub.map(() => 0) : [0]);
+    const close = () => { ov.remove(); document.body.classList.remove('k-noscroll'); renderKurs(k, 'test'); };
+    const sum = () => pts.reduce((n, a) => n + a.reduce((m, x) => m + x, 0), 0);
+    const step = (ti, si, p) => '<span class="k-sa-step" data-t="' + ti + '" data-s="' + si + '"><button type="button" data-d="-1" aria-label="Einen Punkt weniger">−</button><b>' + pts[ti][si] + '</b><span>/ ' + p + ' P</span><button type="button" data-d="1" aria-label="Einen Punkt mehr">+</button></span>';
+    const mine = (ti, si) => answers ? '<div class="k-sa-mine"><small>Deine Lösung</small>' + (answers[ti][si] && answers[ti][si].trim() ? '<p>' + esc(answers[ti][si]).replace(/\n/g, '<br>') + '</p>' : '<p class="k-sa-empty">Nichts geschrieben</p>') + '</div>' : '';
+    ov.innerHTML = '<div class="k-l-top"><button type="button" class="k-l-x" id="kLx" aria-label="Korrektur abbrechen">' + icon('x', 22) + '</button><b class="k-sa-title">Korrektur</b><span class="k-sa-total" id="kSaSum"></span></div>' +
+      '<div class="k-l-body k-sa-fix">' + (timeUp ? '<p class="k-timeup">Die Zeit ist um – die Schularbeit wurde abgegeben.</p>' : '') +
+      '<p class="k-form-p">' + (answers ? 'Vergleiche deine Lösungen mit der Musterlösung und gib dir ehrlich Punkte – so wie eine Lehrerin oder ein Lehrer korrigieren würde.' : 'Auf Papier geschrieben? Vergleiche mit der Musterlösung und trage deine Punkte ein.') + '</p>' +
+      s.tasks.map((t, ti) => '<section class="k-sa-task"><h4>Aufgabe ' + (ti + 1) + ' <span>' + t.points + ' P</span></h4>' + (t.text ? '<div class="k-sa-text">' + saText(t.text) + '</div>' : '') +
+        (t.sub.length ? t.sub.map((x, si) => '<div class="k-sa-sub"><div class="k-sa-q"><b>' + x.l + ')</b> <span>' + saText(x.t) + '</span></div>' + mine(ti, si) + '<div class="k-sa-row"><span>Punkte für ' + x.l + ')</span>' + step(ti, si, x.p) + '</div></div>').join('')
+          : mine(ti, 0) + '<div class="k-sa-row"><span>Punkte</span>' + step(ti, 0, t.points) + '</div>') +
+        '<details class="k-sa-sol" open><summary>Musterlösung</summary><div>' + saText(t.solution) + '</div></details></section>').join('') +
+      '</div>' +
+      '<div class="k-l-foot"><div class="k-l-fi"><span class="k-fb"><span id="kSaFoot"></span></span><button type="button" class="ai-btn" id="kSaGrade">Note berechnen</button></div></div>';
+    const upd = () => { const n = sum(), g = gradeAT(Math.round(n / max * 100)); $('kSaSum').textContent = n + ' / ' + max + ' P'; $('kSaFoot').textContent = n + ' von ' + max + ' Punkten · voraussichtlich ' + g[2]; };
+    upd();
+    ov.querySelector('.k-sa-fix').onclick = e => {
+      const b = e.target.closest('[data-d]'); if(!b) return; const st = b.closest('.k-sa-step'), ti = +st.dataset.t, si = +st.dataset.s;
+      const t = s.tasks[ti], p = t.sub.length ? t.sub[si].p : t.points;
+      pts[ti][si] = Math.max(0, Math.min(p, pts[ti][si] + +b.dataset.d)); st.querySelector('b').textContent = pts[ti][si]; upd();
+    };
+    $('kLx').onclick = async () => { if(await RH.confirm({title:'Korrektur abbrechen?', text:'Die vergebenen Punkte gehen verloren.', ok:'Abbrechen', danger:true})) close(); };
+    $('kSaGrade').onclick = () => {
+      const n = sum(), pct = Math.round(n / max * 100), g = gradeAT(pct);
+      const rec = {kind: 'sa', at: Date.now(), pts: n, max, pct, grade: g[1], secs: secs || 0, level: s.level, set: s.id};
+      k.tests = (k.tests || []).concat(rec).slice(-30); save(k); addXp(Math.round(n / 2) + (g[1] <= 2 ? 10 : 0));
+      const key = saKey(max);
+      ov.innerHTML = '<div class="k-l-top"><span></span></div><div class="k-l-body k-res">' +
+        '<div class="k-grade-big g' + g[1] + '"><span>' + g[1] + '</span></div><h3>' + g[2] + '</h3><p class="page-lead">' + n + ' von ' + max + ' Punkten · ' + pct + ' %</p>' +
+        '<table class="k-sa-key"><caption>Notenschlüssel</caption><tbody>' + key.map((x, ix) => '<tr' + (x.grade === g[1] ? ' class="on"' : '') + '><td>' + x.name + '</td><td>' + saRange(key, ix, max) + ' P</td></tr>').join('') + '</tbody></table></div>' +
+        '<div class="k-l-foot"><div class="k-l-fi"><button type="button" class="ai-btn ghost" id="kSaPrint">Drucken</button><button type="button" class="ai-btn" id="kEnd">Fertig</button></div></div>';
+      $('kEnd').onclick = close; $('kEnd').focus();
+      $('kSaPrint').onclick = () => printSA(k, s, {solutions: true, answers, points: pts, result: rec});
+    };
+  }
+
+  /* ---- Schularbeit drucken: Angabe mit Platz zum Rechnen, optional Lösungen oder das eigene Ergebnis ---- */
+  function printSA(k, s, opt){
+    const max = saMax(s), key = saKey(max), res = opt.result;
+    const space = p => Math.max(26, Math.min(90, p * 13));   // Platz zum Schreiben in mm, je nach Punkten
+    const given = (ti, si) => opt.answers && opt.answers[ti] && opt.answers[ti][si] ? '<div class="given">' + esc(opt.answers[ti][si]).replace(/\n/g, '<br>') + '</div>' : '';
+    const area = (p, ti, si) => res ? (given(ti, si) || '<div class="given empty">–</div>') : '<div class="grid" style="height:' + space(p) + 'mm"></div>';
+    const got = (ti, si, p) => res ? '<span class="pt">' + opt.points[ti][si] + ' / ' + p + ' P</span>' : '<span class="pt">___ / ' + p + ' P</span>';
+    const tasks = s.tasks.map((t, ti) => '<section class="task"><h3><span>Aufgabe ' + (ti + 1) + '</span><span class="pt">' + (res ? opt.points[ti].reduce((a, b) => a + b, 0) : '___') + ' / ' + t.points + ' P</span></h3>' +
+      (t.text ? '<div class="txt">' + saText(t.text) + '</div>' : '') +
+      (t.sub.length ? t.sub.map((x, si) => '<div class="sub"><div class="q"><b>' + x.l + ')</b> ' + saText(x.t) + ' ' + got(ti, si, x.p) + '</div>' + area(x.p, ti, si) + '</div>').join('') : area(t.points, ti, 0)) + '</section>').join('');
+    const keyTable = '<table class="key"><tr><th>Note</th>' + key.map(x => '<td>' + x.name + '</td>').join('') + '</tr><tr><th>Punkte</th>' + key.map((x, ix) => '<td>' + saRange(key, ix, max) + '</td>').join('') + '</tr></table>';
+    const sol = opt.solutions ? '<section class="sol"><h2>Lösungen</h2>' + s.tasks.map((t, ti) => '<div class="soli"><h3>Aufgabe ' + (ti + 1) + ' <span class="pt">' + t.points + ' P</span></h3><div class="txt">' + saText(t.solution) + '</div></div>').join('') + '</section>' : '';
+    const html = '<!DOCTYPE html><html lang="de"><head><meta charset="utf-8"><title>Schularbeit – ' + esc(k.title) + '</title><style>' +
+      '@page{ size:A4; margin:15mm 15mm 16mm; } :root{ color-scheme:light; } html,body{ background:#fff; } *{ box-sizing:border-box; -webkit-print-color-adjust:exact; print-color-adjust:exact; }' +
+      'body{ font:11pt/1.5 -apple-system,"Segoe UI",Roboto,Arial,sans-serif; color:#111; margin:0 auto; max-width:820px; padding:0 8px; }' +
+      'header{ border:1.5px solid #111; border-radius:6px; padding:10px 12px; margin-bottom:14px; } h1{ font-size:16pt; margin:0; } .meta{ color:#444; font-size:10pt; margin-top:2px; }' +
+      '.fields{ display:grid; grid-template-columns:2fr 1fr 1fr; gap:10px 18px; margin-top:12px; font-size:10.5pt; } .fields span{ border-bottom:1px solid #666; padding-bottom:2px; }' +
+      '.score{ display:flex; gap:18px; margin-top:10px; font-weight:700; } .score span{ flex:1; border:1.3px solid #111; border-radius:4px; padding:5px 8px; }' +
+      '.task{ margin:0 0 16px; } .task h3{ display:flex; justify-content:space-between; align-items:baseline; font-size:12pt; margin:0 0 4px; padding-bottom:3px; border-bottom:1px solid #999; break-after:avoid; }' +
+      '.pt{ font-weight:600; font-size:10pt; white-space:nowrap; color:#222; } .txt{ margin-bottom:6px; } .sub{ margin:6px 0 10px; break-inside:avoid; } .sub .q{ margin-bottom:4px; } .sub .q .pt{ float:right; margin-left:10px; }' +
+      '.grid{ border:1px solid #bbb; background-color:#fff; background-image:linear-gradient(#d9d9d9 1px, transparent 1px), linear-gradient(90deg, #d9d9d9 1px, transparent 1px); background-size:5mm 5mm; border-radius:2px; break-inside:avoid; }' +
+      '.given{ border:1px solid #bbb; border-radius:3px; padding:6px 8px; min-height:12mm; white-space:normal; font-family:"Segoe Print","Comic Sans MS",cursive; } .given.empty{ color:#999; }' +
+      '.key{ width:100%; border-collapse:collapse; margin:14px 0 0; font-size:9.5pt; break-inside:avoid; } .key th,.key td{ border:1px solid #999; padding:3px 6px; text-align:center; } .key th{ background:#f1f1f1; text-align:left; }' +
+      '.res{ margin:0 0 14px; padding:8px 10px; border:2px solid #111; border-radius:6px; font-weight:700; font-size:12pt; }' +
+      '.sol{ break-before:page; page-break-before:always; } .sol h2{ font-size:15pt; border-bottom:2px solid #111; padding-bottom:6px; } .soli{ margin-bottom:12px; break-inside:avoid; } .soli h3{ display:flex; justify-content:space-between; font-size:11.5pt; margin:0 0 3px; }' +
+      'sub,sup{ font-size:75%; line-height:0; }' +
+      '</style></head><body><header><h1>Schularbeit · ' + esc(k.title) + '</h1><div class="meta">Schwierigkeit: ' + LEVELS[s.level] + ' · ' + plural(s.tasks.length, 'Aufgabe', 'Aufgaben') + ' · ' + max + ' Punkte' + (s.minutes ? ' · Arbeitszeit: ' + s.minutes + ' Minuten' : '') + '</div>' +
+      '<div class="fields"><span>Name:</span><span>Klasse:</span><span>Datum:' + (res ? ' ' + new Date(res.at).toLocaleDateString('de-DE') : '') + '</span></div>' +
+      '<div class="score"><span>Punkte: ' + (res ? res.pts : '') + ' / ' + max + '</span><span>Note: ' + (res ? res.grade + ' (' + gradeAT(res.pct)[2] + ')' : '') + '</span></div></header>' +
+      tasks + keyTable + sol + '</body></html>';
     const fr = document.createElement('iframe');
     fr.setAttribute('aria-hidden', 'true'); fr.style.cssText = 'position:fixed;right:0;bottom:0;width:0;height:0;border:0;visibility:hidden';
     document.body.appendChild(fr);
