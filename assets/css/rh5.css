@@ -38,7 +38,7 @@ html[data-heft="on"] .searchbar .sq-btn{ border-radius:12px; height:3.25rem; wid
 /* ---------- 4. Abschnitt „Alle Regeln“ + Filterleiste ---------- */
 .home-sec{ display:flex; align-items:baseline; gap:8px; margin:0; padding:22px var(--h5-pad) 0; font-size:1.0625rem; font-weight:700; color:var(--ink); }
 .home-sec .n{ font-size:.875rem; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
-html:not([data-heft="on"]) .filterbar{ padding-top:10px !important; }
+html:not([data-heft="on"]) .filterbar{ padding-top:14px !important; }
 
 /* ---------- 5. Kopf: Fach-Pille wie ein Titel direkt neben der Marke ---------- */
 .fach-pill{ min-height:38px; font-weight:700; }
@@ -50,10 +50,3 @@ html[data-heft="on"] .searchbar .searchwrap input{ height:3.25rem; padding-right
 html[data-heft="on"] .home-kbd{ border:1.5px solid var(--pen-soft); background:transparent; color:var(--pen-soft); }
 html[data-heft="on"] #glossarSq{ display:inline-flex; }
 
-/* ---------- 7. Fach-Wahl: Heft-Symbol statt Namens-Pille (Antippen öffnet das Menü, Ziehen und Loslassen wählt) ---------- */
-.fach-pill{ width:44px; height:44px; min-height:44px; padding:0; margin-left:8px; justify-content:center; border-radius:14px; background:var(--bg-soft); }
-.fach-pill svg{ width:24px; height:24px; }
-.fach-wrap{ flex:0 0 auto; }
-@media (max-width:560px){ .toprow{ flex-wrap:nowrap; } .toprow .brand, .toprow .brand.has-fach-menu{ flex:0 1 auto; order:0; margin-right:0; } .fach-wrap{ order:0; flex:0 0 auto; } .top-actions{ order:0; margin-left:auto; } html[data-heft="on"] .top:has(.fach-wrap){ min-height:4.5rem; } }
-html[data-heft="on"] .fach-pill{ border-radius:12px; }
-@media (prefers-reduced-motion:reduce){ .fach-pill{ transition:none; } }

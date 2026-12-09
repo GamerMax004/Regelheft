@@ -65,3 +65,18 @@ html[data-heft="on"] .adv-pop-later{ color:rgba(255,255,255,.78); }
 .submit-hint{ margin-top:0; }
 /* Patrick Hand gibt es nur in 400: fetter Titel wirkte verschmiert */
 html[data-heft="on"] .empty-state .big{ font-weight:400; font-size:1.375rem; }
+
+/* ---------- 7. Fach-Wahl: Heft-Symbol statt Namens-Pille (gilt auf allen Seiten) ---------- */
+/* rh3.css setzte padding:0 18px !important für die Namens-Pille – das quetschte das Symbol zu einem Punkt. */
+.fach-pill{ width:44px; height:44px; min-height:44px !important; padding:0 !important; margin-left:8px; justify-content:center; gap:0; border-radius:14px; background:var(--bg-soft); flex:none; }
+.fach-pill svg, .fach-pill .fach-heft{ width:24px !important; height:24px !important; min-width:24px; flex:none; }
+.fach-wrap{ flex:0 0 auto; }
+@media (max-width:560px){
+  .toprow{ flex-wrap:nowrap; }
+  .toprow .brand, .toprow .brand.has-fach-menu{ flex:0 1 auto; order:0; margin-right:0; }
+  .fach-wrap{ order:0; flex:0 0 auto; }
+  .top-actions{ order:0; margin-left:auto; }
+  html[data-heft="on"] .top:has(.fach-wrap){ min-height:4.5rem; }
+}
+html[data-heft="on"] .fach-pill{ border-radius:12px; }
+@media (prefers-reduced-motion:reduce){ .fach-pill{ transition:none; } }
