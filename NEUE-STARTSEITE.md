@@ -1,16 +1,7 @@
-# Neue Startseite (9. Dez 2026)
-
-Dateien mit gleichem Pfad ins Repo kopieren: `index.html`, neu `assets/css/rh5.css`, neu `assets/js/home.js`. Worker und index.js bleiben unverändert.
-
-## Aufbau von oben nach unten
-- Kopf wie bisher: Marke links, Fach-Pille (Mathematik/Physik/Chemie/Biologie), Konto rechts.
-- Begrüßung: Fach · Anzahl Regeln · „Hallo, Name“, darunter eine Überschrift nach Tageszeit.
-- Große Suche (56 px), bleibt beim Scrollen oben, Taste „/“ springt hinein.
-- Schnellzugriffe: KI-Aufgabenhilfe groß (am PC die breiteste Kachel), daneben Meine Kurse und Glossar. Ohne Konto steht in der KI-Kachel „Bitte anmelden“. Funktionsschalter im Dashboard blenden Kacheln wie bisher aus.
-- „Alle Regeln“ mit Trefferzahl, danach unverändert Filterleiste und Regelliste.
-
-## Technik
-- Alle IDs bleiben (aiSq, kurseSq, searchInput, clearBtn, searchbar …).
-- Heft-Look: alles auf ganzen Kästchen (1,5 rem), Kacheln wie Heft-Knöpfe.
-- Keine neuen Farben, nur Aufbau und Abstände. Keine Bottom-Navigation.
-- Nach dem Hochladen ggf. Browser-Cache leeren (Versionen ?v=20261209a sind erhöht).
+# Startseite, Stand 9. Dez 2026 (2. Fassung nach deinen Anmerkungen)
+Mit gleichem Pfad kopieren: index.html, assets/css/rh5.css, assets/js/home.js, assets/js/fach.js, assets/js/config.js sowie alle *.html (nur die fach.js-Versionsnummer).
+- Fach-Pille mit Namen ist weg; stattdessen ein Heft-Symbol neben „Regelheft“. Antippen öffnet das Fach-Menü, Ziehen und Loslassen wählt direkt.
+- Begrüßung (Fach · Regeln, Überschrift) und die drei Kacheln sind entfernt.
+- Suchzeile: [KI-Quadrat] [große Suche] [Kurse-Quadrat], nur mit Symbol.
+- „Alle Regeln“ mit Zahl; in der Filterleiste links steht jetzt „Glossar“ statt „Eintrag einreichen“.
+- „Eintrag einreichen“ bleibt im Footer-Menü ganz unten erreichbar (und im Hinweis unter der Liste).
