@@ -88,7 +88,7 @@ const FACH = (function(){
     brand.classList.add('has-fach-menu');
     const chev = '<svg class="fach-chev" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 9l6 6 6-6"/></svg>';
     const check = '<svg class="fach-check" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 13l4 4L19 7"/></svg>';
-    const heft = '<svg class="fach-heft" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 3v18"/><path d="M12.5 8h3.5M12.5 12h3.5"/></svg>';
+    const heft = '<svg class="fach-heft" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><rect x="5" y="3" width="14" height="18" rx="2.5"/><path d="M9 3v18"/><path d="M12.5 8h3.5M12.5 12h3.5"/></svg>';
     const wrap = document.createElement('div'); wrap.className = 'fach-wrap';
     wrap.innerHTML = '<div class="fach-anchor"><button type="button" class="fach-pill" aria-haspopup="menu" aria-expanded="false" aria-label="Fach wählen, aktuell ' + name + '" title="Fach wählen (' + name + ')">' + heft + '</button>'
       + '<div class="fach-menu" role="menu" aria-label="Fach wählen">' + keys.map(k => '<button type="button" role="menuitemradio" class="fach-item" data-fach="' + k + '" aria-checked="' + (k === id) + '"><span>' + LIST[k].name + '</span>' + check + '</button>').join('') + '</div></div>';
