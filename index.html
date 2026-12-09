@@ -28,6 +28,7 @@
 <link rel="stylesheet" href="assets/css/bewegung.css?v=20261127d">
 <link rel="stylesheet" href="assets/css/rh3.css?v=20261203a">
 <link rel="stylesheet" href="assets/css/rh4.css?v=20261207a">
+<link rel="stylesheet" href="assets/css/rh5.css?v=20261209a">
 </head>
 <body>
 <a class="skip-link" href="#main">Zum Inhalt springen</a>
@@ -39,17 +40,26 @@
 
 <main id="main" tabindex="-1">
 <div data-fach-switch></div>
+<section class="home-intro" aria-labelledby="homeTitle">
+  <p class="home-eyebrow" id="homeEyebrow"></p>
+  <h2 class="home-title" id="homeTitle">Was möchtest du nachschlagen?</h2>
+</section>
 <div class="searchbar" id="searchbar" role="search">
-  <a class="sq-btn" id="aiSq" href="ki.html" aria-label="KI-Aufgabenhilfe" title="KI-Aufgabenhilfe"><span class="sq-ic" id="aiSqIcon"></span><span class="sq-tx">KI-Hilfe</span></a>
   <div class="searchwrap">
     <span class="icon">
       <svg width="17" height="17" viewBox="0 0 24 24" fill="none"><circle cx="11" cy="11" r="7" stroke="currentColor" stroke-width="2"/><path d="M20 20L16.5 16.5" stroke="currentColor" stroke-width="2" stroke-linecap="round"/></svg>
     </span>
-    <input id="searchInput" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Regel suchen …" aria-label="Regel suchen" aria-controls="list" aria-keyshortcuts="/">
+    <input id="searchInput" type="text" inputmode="search" enterkeyhint="search" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="Regel, Formel oder Stichwort suchen" aria-label="Regel suchen" aria-controls="list" aria-keyshortcuts="/">
     <button class="clear-btn" id="clearBtn" type="button" aria-label="Suche löschen" data-icon="x" data-size="16"></button>
+    <kbd class="home-kbd" aria-hidden="true">/</kbd>
   </div>
-  <a class="sq-btn" id="kurseSq" href="kurse.html" aria-label="Meine Kurse" title="Meine Kurse"><span class="sq-ic" data-icon="library" data-size="22" aria-hidden="true"></span><span class="sq-tx">Kurse</span></a>
 </div>
+<nav class="home-quick" aria-label="Schnellzugriff">
+  <a class="qc qc-ai" id="aiSq" href="ki.html" aria-label="KI-Aufgabenhilfe" title="KI-Aufgabenhilfe"><span class="qc-ic" id="aiSqIcon" aria-hidden="true"></span><span class="qc-tx"><b>KI-Aufgabenhilfe</b><small id="aiSqSub">Foto oder Text – ich finde die passenden Regeln</small></span><span class="qc-go" data-icon="chevron-right" data-size="20" aria-hidden="true"></span></a>
+  <a class="qc qc-kurse" id="kurseSq" href="kurse.html" aria-label="Meine Kurse" title="Meine Kurse"><span class="qc-ic" data-icon="library" data-size="24" aria-hidden="true"></span><span class="qc-tx"><b>Meine Kurse</b><small>Lernpfad, Karten, Podcast</small></span><span class="qc-go" data-icon="chevron-right" data-size="18" aria-hidden="true"></span></a>
+  <a class="qc qc-glossar" id="glossarSq" href="glossar.html" aria-label="Glossar" title="Glossar"><span class="qc-ic" data-icon="book" data-size="24" aria-hidden="true"></span><span class="qc-tx"><b>Glossar</b><small>Eigene Begriffe &amp; Formeln</small></span><span class="qc-go" data-icon="chevron-right" data-size="18" aria-hidden="true"></span></a>
+</nav>
+<h2 class="home-sec" id="homeSec">Alle Regeln <span class="n" id="homeCount"></span></h2>
 <div class="filterbar" id="filterBar">
   <a class="add-btn" id="addBtn" href="einreichen.html" aria-label="Regel hinzufügen oder einreichen" title="Regel hinzufügen / einreichen"><span data-icon="plus" data-size="20" aria-hidden="true"></span><span class="add-tx">Eintrag einreichen</span></a>
   <div class="chips" id="chips" role="group" aria-label="Aktive Filter"></div>
@@ -63,7 +73,6 @@
   <div class="filter-panel" id="filterPanel" role="dialog" aria-label="Filter" hidden></div>
 </div>
 
-<h2 class="sr-only">Regeln</h2>
 <div class="list" id="list" role="list"></div>
 <div class="empty-state" id="emptyState" style="display:none;">
   <div class="big" id="emptyTitle">Keine Treffer</div>
@@ -136,5 +145,6 @@
 <script src="assets/js/format.js?v=20261109a"></script>
 <script src="assets/js/bereiche.js?v=20261126a"></script>
 <script src="assets/js/index.js?v=20261206a"></script>
+<script src="assets/js/home.js?v=20261209a"></script>
 </body>
 </html>
