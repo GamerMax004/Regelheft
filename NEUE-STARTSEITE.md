@@ -5,3 +5,8 @@ Mit gleichem Pfad kopieren: index.html, assets/css/rh5.css, assets/js/home.js, a
 - Suchzeile: [KI-Quadrat] [große Suche] [Kurse-Quadrat], nur mit Symbol.
 - „Alle Regeln“ mit Zahl; in der Filterleiste links steht jetzt „Glossar“ statt „Eintrag einreichen“.
 - „Eintrag einreichen“ bleibt im Footer-Menü ganz unten erreichbar (und im Hinweis unter der Liste).
+
+## 3. Fassung
+- Fach-Symbol war zu einem Punkt gequetscht (rh3.css: padding:0 18px !important). Regeln stehen jetzt in rh4.css, feste Größe 24 px, auf allen Seiten gleich.
+- „Alle Regeln 178“ ist entfernt; Glossar, Ansicht-Knopf und Filter stehen in einer Zeile direkt unter der Suche.
+- Zusätzlich kopieren: assets/css/rh4.css (alle *.html wegen der Versionsnummern).
