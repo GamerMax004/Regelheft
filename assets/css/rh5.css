@@ -1,0 +1,112 @@
+/* ==========================================================================
+   rh5.css – neue Startseite (index.html)
+   Aufbau: Kopf (Marke, Fach-Pille, Konto) → Begrüßung → große Suche → Schnellzugriffe
+           (KI-Aufgabenhilfe groß, Meine Kurse, Glossar) → „Alle Regeln“ mit Filterleiste → Liste.
+   Es werden nur vorhandene Farben/Variablen benutzt; verändert wird der Aufbau.
+   Wird als letzte CSS-Datei geladen. Gilt für Normalansicht und Heft-Look, hell und dunkel.
+   ========================================================================== */
+
+:root{
+  --h5-pad:max(var(--rh-gut,16px), var(--rh-sal,0px));
+  --h5-max:1000px;
+  --h5-r:20px;
+}
+@media (min-width:700px){ :root{ --h5-pad:calc(max(var(--rh-gut,16px), var(--rh-sal,0px)) + 20px); } }
+
+html{ scroll-padding-top:96px; }
+
+/* ---------- 1. Begrüßung ---------- */
+.home-intro{ padding:22px var(--h5-pad) 6px; }
+.home-intro > *{ max-width:var(--h5-max); }
+.home-eyebrow{ margin:0 0 4px; font-size:.8125rem; font-weight:600; letter-spacing:.02em; color:var(--muted); display:flex; align-items:center; gap:8px; flex-wrap:wrap; }
+.home-eyebrow .dot{ width:3px; height:3px; border-radius:50%; background:currentColor; opacity:.6; }
+.home-title{ margin:0; font-size:clamp(1.625rem, 4.6vw, 2.25rem); line-height:1.15; font-weight:700; letter-spacing:-.02em; color:var(--ink); text-wrap:balance; }
+
+/* ---------- 2. Große Suche (bleibt oben kleben, wenn man die Liste scrollt) ---------- */
+html:not([data-heft="on"]) .searchbar{ padding-block:12px !important; background:var(--surface,#fff) !important; border-bottom:1px solid transparent !important; transition:border-color .25s var(--rh-out,ease), box-shadow .25s var(--rh-out,ease); }
+html:not([data-heft="on"]) .searchbar.is-stuck{ border-bottom-color:var(--border) !important; box-shadow:0 8px 24px -16px rgba(0,0,0,.28); }
+html:not([data-heft="on"]) .searchbar .searchwrap{ flex:1 1 auto; max-width:var(--h5-max); }
+.searchbar .searchwrap input{ height:56px; padding-left:50px; padding-right:74px; font-size:1.0625rem; border-radius:18px; }
+.searchbar .searchwrap .icon{ left:18px; }
+.searchbar .searchwrap .icon svg{ width:20px; height:20px; }
+.searchbar .clear-btn{ right:10px; }
+.home-kbd{ position:absolute; right:16px; top:50%; transform:translateY(-50%); display:none; min-width:26px; height:26px; padding:0 8px; box-sizing:border-box; align-items:center; justify-content:center; border:1px solid var(--border); border-radius:8px; background:var(--bg-soft); color:var(--muted); font:600 .8125rem/1 inherit; pointer-events:none; }
+@media (hover:hover) and (pointer:fine){ .home-kbd{ display:inline-flex; } }
+.searchwrap input:focus ~ .home-kbd, .searchwrap input:not(:placeholder-shown) ~ .home-kbd{ display:none; }
+
+/* ---------- 3. Schnellzugriffe ---------- */
+.home-quick{ display:grid; grid-template-columns:1fr 1fr; gap:12px; padding:10px var(--h5-pad) 6px; max-width:calc(var(--h5-max) + var(--h5-pad) * 2); box-sizing:border-box; }
+.qc{
+  position:relative; display:flex; align-items:center; gap:14px; min-width:0; padding:16px 16px; box-sizing:border-box;
+  border:1px solid var(--border); border-radius:var(--h5-r); background:var(--surface); color:var(--ink); text-decoration:none;
+  box-shadow:var(--rh-shadow, 0 1px 2px rgba(16,24,40,.05));
+  transition:transform .35s var(--rh-spring, cubic-bezier(.34,1.4,.5,1)), border-color .2s, background-color .2s, box-shadow .3s;
+  -webkit-tap-highlight-color:transparent;
+}
+.qc:hover{ border-color:var(--accent); }
+.qc:active{ transform:scale(.97); }
+.qc:focus-visible{ outline:2.5px solid var(--accent); outline-offset:2px; }
+.qc-ic{ flex:none; display:grid; place-items:center; width:46px; height:46px; border-radius:14px; background:var(--accent-soft); color:var(--accent-fg); }
+.qc-tx{ display:flex; flex-direction:column; gap:2px; min-width:0; }
+.qc-tx b{ font-size:1rem; line-height:1.25; font-weight:700; }
+.qc-tx small{ font-size:.8125rem; line-height:1.35; color:var(--muted); }
+.qc-go{ flex:none; margin-left:auto; display:flex; color:var(--muted); transition:transform .35s var(--rh-spring, ease), color .2s; }
+.qc:hover .qc-go{ transform:translateX(3px); color:var(--accent-fg); }
+.qc.locked .qc-ic{ background:var(--bg-soft); color:var(--muted); }
+
+/* KI-Hilfe: das Hauptelement – volle Breite, größer, Symbol oben links wie eine Karte */
+.qc-ai{ grid-column:1 / -1; padding:20px 18px; }
+.qc-ai .qc-ic{ width:56px; height:56px; border-radius:18px; }
+.qc-ai .qc-tx b{ font-size:1.1875rem; }
+.qc-ai .qc-tx small{ font-size:.875rem; }
+/* Kurse und Glossar: kompakt, Symbol oben, Text darunter */
+.qc-kurse, .qc-glossar{ flex-direction:column; align-items:flex-start; gap:12px; }
+.qc-kurse .qc-go, .qc-glossar .qc-go{ position:absolute; top:16px; right:14px; margin:0; }
+/* Ist nur eine Kachel in der unteren Reihe sichtbar (z. B. Glossar abgeschaltet), nimmt sie die ganze Breite */
+.qc-kurse:has(~ .qc-glossar[style*="none"]), .qc-kurse[style*="none"] ~ .qc-glossar{ grid-column:1 / -1; }
+@media (min-width:720px){
+  .home-quick{ grid-template-columns:minmax(0,1.7fr) minmax(0,1fr) minmax(0,1fr); gap:14px; }
+  .qc-ai{ grid-column:auto; flex-direction:column; align-items:flex-start; gap:14px; padding:20px; min-height:148px; }
+  .qc-ai .qc-go{ position:absolute; top:18px; right:16px; margin:0; }
+  .qc-ai .qc-tx{ margin-top:auto; }
+  .qc-kurse, .qc-glossar{ min-height:148px; }
+  .qc-kurse .qc-tx, .qc-glossar .qc-tx{ margin-top:auto; }
+  .qc-kurse:has(~ .qc-glossar[style*="none"]), .qc-kurse[style*="none"] ~ .qc-glossar{ grid-column:auto; }
+}
+
+/* ---------- 4. Abschnitt „Alle Regeln“ + Filterleiste ---------- */
+.home-sec{ display:flex; align-items:baseline; gap:8px; margin:0; padding:22px var(--h5-pad) 0; font-size:1.0625rem; font-weight:700; color:var(--ink); }
+.home-sec .n{ font-size:.875rem; font-weight:600; color:var(--muted); font-variant-numeric:tabular-nums; }
+html:not([data-heft="on"]) .filterbar{ padding-top:10px !important; }
+
+/* ---------- 5. Kopf: Fach-Pille wie ein Titel direkt neben der Marke ---------- */
+.fach-pill{ min-height:38px; font-weight:700; }
+
+/* ---------- 6. Heft-Look: alles in ganzen Kästchen (1,5 rem), Karten wie Heft-Knöpfe ---------- */
+html[data-heft="on"] .home-intro, html[data-heft="on"] .home-quick, html[data-heft="on"] .home-sec{
+  background-color:var(--paper); background-image:var(--gridbg); background-size:var(--cell) var(--cell); background-position:-1px var(--gy);
+}
+html[data-heft="on"] .home-intro{ box-sizing:border-box; height:4.5rem; padding-block:0; display:flex; flex-direction:column; justify-content:center; }
+html[data-heft="on"] .home-eyebrow{ margin:0; height:1.5rem; line-height:1.5rem; font-size:1.0625rem; font-weight:400; color:var(--pen-soft); }
+html[data-heft="on"] .home-title{ height:3rem; line-height:3rem; font-size:1.75rem; font-weight:400; color:var(--pen); letter-spacing:0; white-space:nowrap; overflow:hidden; text-overflow:ellipsis; }
+html[data-heft="on"] .home-quick{ box-sizing:border-box; gap:1.5rem 12px; padding-block:0 1.5rem; }
+html[data-heft="on"] .qc{ height:4.5rem; min-height:0; padding:0 14px; flex-direction:row !important; align-items:center !important; gap:12px; background:transparent; border:1.5px solid var(--pen-soft); border-radius:12px; box-shadow:none; color:var(--pen); }
+html[data-heft="on"] .qc:hover, html[data-heft="on"] .qc:active{ background:var(--marker); border-color:var(--pen); }
+html[data-heft="on"] .qc-ic{ width:40px; height:40px; border-radius:10px; background:transparent; border:1.5px solid var(--pen-soft); color:var(--pen); }
+html[data-heft="on"] .qc-tx{ margin:0 !important; }
+html[data-heft="on"] .qc-tx b{ font-size:1.125rem; font-weight:400; }
+html[data-heft="on"] .qc-tx small{ display:none; }
+html[data-heft="on"] .qc-ai small{ display:block; font-size:.9375rem; color:var(--pen-soft); }
+html[data-heft="on"] .qc .qc-go{ position:static; margin-left:auto; color:var(--pen-soft); }
+html[data-heft="on"] .home-sec{ box-sizing:border-box; height:3rem; padding-block:0; align-items:center; font-size:1.25rem; font-weight:400; color:var(--pen); }
+html[data-heft="on"] .home-sec .n{ font-size:1rem; color:var(--pen-soft); font-weight:400; }
+html[data-heft="on"] .searchbar .searchwrap input{ height:3.25rem; padding-right:74px; }
+html[data-heft="on"] .home-kbd{ border:1.5px solid var(--pen-soft); background:transparent; color:var(--pen-soft); }
+
+/* ---------- 7. Schmale Handys ---------- */
+@media (max-width:379px){
+  .qc-kurse, .qc-glossar{ padding:14px; }
+  .qc-tx b{ font-size:.9375rem; }
+  .qc-ai{ padding:16px; gap:12px; }
+}
+@media (prefers-reduced-motion:reduce){ .qc, .qc-go{ transition:none; } .qc:active{ transform:none; } }
