@@ -1,0 +1,274 @@
+/* ==========================================================================
+   rh6.css – Design-Veredelung (Dezember 2026)
+   Wird als LETZTE CSS-Datei geladen. Kein neues Farbschema: alle Farben kommen aus den
+   vorhandenen Variablen (hell, dunkel, Bereichsfarben). Verändert werden Aufbau, Abstände,
+   Schrift, Kanten, Schatten und Bewegung. Der Heft-Look bleibt unangetastet
+   (alles hier gilt nur für html:not([data-heft="on"]), außer Dinge, die in beiden Modi nötig sind).
+   Prinzipien: ein Raster (4/8 px), eine Kantenfamilie, ein Schattensystem, eine Bewegungskurve,
+   klare Hierarchie (Marke > Suche > Inhalt), Knöpfe nach Wichtigkeit abgestuft.
+   ========================================================================== */
+
+:root{
+  /* Kanten */
+  --p6-r-xl: 22px;      /* Karten */
+  --p6-r-lg: 16px;      /* Suche, Quadrate */
+  --p6-r-md: 12px;
+  /* Schatten in drei Stufen: Ruhe, Hover, Schwebend */
+  --p6-sh-1: 0 1px 2px rgba(16,24,40,.04), 0 2px 8px -2px rgba(16,24,40,.06);
+  --p6-sh-2: 0 2px 4px rgba(16,24,40,.04), 0 12px 28px -10px rgba(16,24,40,.16);
+  --p6-sh-3: 0 4px 8px rgba(16,24,40,.05), 0 24px 48px -16px rgba(16,24,40,.24);
+  /* Bewegung: eine Feder-Kurve für alles */
+  --p6-spring: cubic-bezier(.22,1,.36,1);
+  --p6-fast: .18s;
+  --p6-med: .38s;
+  --p6-line: color-mix(in srgb, var(--ink, #14181f) 9%, transparent);
+  --p6-line-strong: color-mix(in srgb, var(--ink, #14181f) 16%, transparent);
+}
+:root[data-theme="dark"]{
+  --p6-sh-1: 0 1px 0 rgba(255,255,255,.03) inset, 0 2px 10px -4px rgba(0,0,0,.5);
+  --p6-sh-2: 0 1px 0 rgba(255,255,255,.04) inset, 0 16px 32px -12px rgba(0,0,0,.6);
+  --p6-sh-3: 0 1px 0 rgba(255,255,255,.05) inset, 0 28px 56px -16px rgba(0,0,0,.7);
+  --p6-line: rgba(255,255,255,.09);
+  --p6-line-strong: rgba(255,255,255,.18);
+}
+
+/* ---------- 0. Grundlage ---------- */
+html{ -webkit-text-size-adjust:100%; text-rendering:optimizeLegibility; -webkit-font-smoothing:antialiased; }
+body{ font-feature-settings:"kern","liga","calt"; }
+h1,h2,h3{ text-wrap:balance; }
+p{ text-wrap:pretty; }
+::selection{ background:color-mix(in srgb, var(--accent, #2F5BFF) 28%, transparent); }
+:focus-visible{ outline:2px solid var(--accent, #2F5BFF); outline-offset:3px; border-radius:8px; }
+a, button{ -webkit-tap-highlight-color:transparent; }
+
+/* ---------- 1. Kopfzeile: ruhig, Marke zuerst, Werkzeuge gruppiert ---------- */
+html:not([data-heft="on"]) .top{
+  background:color-mix(in srgb, var(--surface, #fff) 82%, transparent);
+  -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px);
+  box-shadow:0 1px 0 var(--p6-line);
+  padding-block:10px;
+}
+html:not([data-heft="on"]) .toprow{ min-height:44px; align-items:center; gap:10px; }
+
+/* Marke: nie abgeschnitten, fest gesetzt, enger Zeichenabstand wie bei einem Logo-Schriftzug */
+.toprow .brand{ flex:0 0 auto !important; min-width:max-content; }
+html:not([data-heft="on"]) .toprow .brand h1{
+  font-size:1.5rem !important; font-weight:700; letter-spacing:-.035em; line-height:1; margin:0;
+  overflow:visible; text-overflow:clip; white-space:nowrap;
+}
+@media (max-width:420px){ html:not([data-heft="on"]) .toprow .brand h1{ font-size:1.3125rem !important; } }
+
+/* Fachwahl: ruhiges Quadrat, gleiche Kante wie alles andere */
+html:not([data-heft="on"]) .fach-pill{
+  width:40px; height:40px; min-height:40px !important; margin-left:2px; border-radius:var(--p6-r-md);
+  background:color-mix(in srgb, var(--ink, #14181f) 6%, transparent); color:var(--ink);
+  transition:background-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+}
+html:not([data-heft="on"]) .fach-pill:hover{ background:color-mix(in srgb, var(--ink, #14181f) 11%, transparent); }
+html:not([data-heft="on"]) .fach-pill:active{ transform:scale(.92); }
+.fach-pill svg, .fach-pill .fach-heft{ width:21px !important; height:21px !important; min-width:21px; }
+
+/* Werkzeuge rechts: eine Gruppe, gleiche Größe, kein Farbwirrwarr */
+html:not([data-heft="on"]) .top-actions{ display:flex; align-items:center; gap:2px; }
+html:not([data-heft="on"]) .top-actions .heft-btn,
+html:not([data-heft="on"]) .top-actions .theme-btn,
+html:not([data-heft="on"]) .top-actions .adv-top{
+  width:40px; height:40px; padding:0; display:inline-grid; place-items:center; border:0; border-radius:50%;
+  background:transparent; color:var(--ink-soft, #4B5565); box-shadow:none; animation:none;
+  transition:background-color var(--p6-fast), color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+}
+html:not([data-heft="on"]) .top-actions .heft-btn:hover,
+html:not([data-heft="on"]) .top-actions .theme-btn:hover,
+html:not([data-heft="on"]) .top-actions .adv-top:hover{ background:color-mix(in srgb, var(--ink, #14181f) 7%, transparent); color:var(--ink); }
+html:not([data-heft="on"]) .top-actions .heft-btn:active,
+html:not([data-heft="on"]) .top-actions .theme-btn:active,
+html:not([data-heft="on"]) .top-actions .adv-top:active{ transform:scale(.88); }
+html:not([data-heft="on"]) .top-actions .heft-btn svg,
+html:not([data-heft="on"]) .top-actions .theme-btn svg,
+html:not([data-heft="on"]) .top-actions .adv-top svg{ width:21px; height:21px; }
+/* Adventskalender: Zahl als kleines Abzeichen statt großer grüner Kachel */
+html:not([data-heft="on"]) .adv-top .adv-top-n{
+  top:4px; right:2px; min-width:17px; height:17px; padding:0 4px; font-size:.625rem; font-weight:700; line-height:17px;
+  border-radius:9px; box-shadow:0 0 0 2px var(--surface, #fff);
+}
+
+
+/* Anmelden / Konto: der einzige gefüllte Knopf in der Kopfzeile */
+html:not([data-heft="on"]) .top-actions .acct-link{
+  height:40px; padding-inline:18px; margin-left:6px; display:inline-flex; align-items:center;
+  border:0; border-radius:999px; background:var(--ink, #14181f); color:var(--surface, #fff);
+  font-size:.875rem; font-weight:600; letter-spacing:-.005em; box-shadow:none;
+  transition:transform var(--p6-med) var(--p6-spring), opacity var(--p6-fast);
+}
+html:not([data-heft="on"]) .top-actions .acct-link:hover{ opacity:.88; }
+html:not([data-heft="on"]) .top-actions .acct-link:active{ transform:scale(.94); }
+
+/* ---------- 2. Suche: das Herz der Seite ---------- */
+html:not([data-heft="on"]) .searchbar{ padding-block:14px 12px !important; gap:10px; align-items:center; }
+html:not([data-heft="on"]) .searchbar .searchwrap input{
+  height:54px; border-radius:var(--p6-r-lg); font-size:1rem; font-weight:500; letter-spacing:-.01em;
+  background:color-mix(in srgb, var(--ink, #14181f) 5.5%, transparent);
+  border:1.5px solid transparent; box-shadow:none;
+  padding-left:50px;
+  transition:background-color var(--p6-fast), border-color var(--p6-fast), box-shadow .3s var(--p6-spring);
+}
+html:not([data-heft="on"]) .searchbar .searchwrap input::placeholder{ color:var(--muted, #6B7280); font-weight:400; }
+html:not([data-heft="on"]) .searchbar .searchwrap input:hover{ background:color-mix(in srgb, var(--ink, #14181f) 7.5%, transparent); }
+html:not([data-heft="on"]) .searchbar .searchwrap input:focus{
+  background:var(--surface, #fff); border-color:var(--accent, #2F5BFF);
+  box-shadow:0 0 0 5px color-mix(in srgb, var(--accent, #2F5BFF) 16%, transparent), var(--p6-sh-1);
+}
+html:not([data-heft="on"]) .searchbar .searchwrap .icon{ left:18px; color:var(--muted, #6B7280); transition:color var(--p6-fast); }
+html:not([data-heft="on"]) .searchbar .searchwrap input:focus ~ .icon,
+html:not([data-heft="on"]) .searchbar .searchwrap:focus-within .icon{ color:var(--accent-fg, var(--accent, #2F5BFF)); }
+.home-kbd{ border-radius:7px; font-size:.75rem; font-weight:600; background:var(--surface, #fff); box-shadow:0 1px 0 var(--p6-line); }
+
+/* KI- und Kurse-Quadrat: gleiche Höhe und Kante wie das Suchfeld, neutral, Symbol in Akzentfarbe */
+html:not([data-heft="on"]) .searchbar .sq-btn{
+  width:54px !important; height:54px; min-width:54px; border-radius:var(--p6-r-lg);
+  background:color-mix(in srgb, var(--ink, #14181f) 5.5%, transparent); color:var(--accent-fg, var(--accent, #2F5BFF));
+  box-shadow:none; border:1.5px solid transparent;
+  transition:background-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+}
+html:not([data-heft="on"]) .searchbar .sq-btn:hover{ background:color-mix(in srgb, var(--accent, #2F5BFF) 12%, transparent); }
+html:not([data-heft="on"]) .searchbar .sq-btn:active{ transform:scale(.93); }
+html:not([data-heft="on"]) .searchbar .sq-btn.locked{ color:var(--muted, #6B7280); }
+html:not([data-heft="on"]) .searchbar .sq-ic svg{ width:23px; height:23px; stroke-width:1.9; }
+
+/* ---------- 3. Filterleiste: leise Werkzeuge, ein Rhythmus ---------- */
+html:not([data-heft="on"]) .filterbar{ padding-top:12px !important; padding-bottom:6px; gap:8px; align-items:center; }
+html:not([data-heft="on"]) .filterbar .add-btn,
+html:not([data-heft="on"]) .filterbar .filter-btn,
+html:not([data-heft="on"]) .filterbar .layout-btn{
+  height:40px; border:1px solid var(--p6-line-strong); background:var(--surface, #fff); color:var(--ink);
+  font-size:.875rem; font-weight:600; letter-spacing:-.005em; box-shadow:none;
+  transition:background-color var(--p6-fast), border-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+}
+html:not([data-heft="on"]) .filterbar .layout-btn{ width:40px; padding:0; display:inline-grid; place-items:center; }
+html:not([data-heft="on"]) .filterbar .add-btn:hover,
+html:not([data-heft="on"]) .filterbar .filter-btn:hover,
+html:not([data-heft="on"]) .filterbar .layout-btn:hover{ border-color:var(--ink-soft, #4B5565); }
+html:not([data-heft="on"]) .filterbar .add-btn:active,
+html:not([data-heft="on"]) .filterbar .filter-btn:active,
+html:not([data-heft="on"]) .filterbar .layout-btn:active{ transform:scale(.95); }
+html:not([data-heft="on"]) .filterbar .result-count{ font-size:.8125rem; font-weight:500; color:var(--muted, #6B7280); font-variant-numeric:tabular-nums; letter-spacing:.005em; }
+html:not([data-heft="on"]) .filterbar .result-count .count{ font-weight:700; color:var(--ink-soft, #4B5565); }
+html:not([data-heft="on"]) .chip{ height:34px; border-radius:999px; font-size:.8125rem; font-weight:600; transition:transform var(--p6-med) var(--p6-spring); }
+html:not([data-heft="on"]) .chip:active{ transform:scale(.94); }
+
+/* ---------- 4. Regel-Karten: Redaktion statt Etikett ---------- */
+html:not([data-heft="on"]) .list{ gap:14px; padding-top:14px; padding-bottom:56px; }
+html:not([data-heft="on"]) .rule-card.rule-card,
+html:not([data-heft="on"]) .rule-card[data-c].rule-card,
+html:not([data-heft="on"]) .rule-card.rule-tile.rule-card{
+  position:relative; padding:22px 24px 22px; border-radius:var(--p6-r-xl);
+  border:1px solid color-mix(in srgb, var(--ac, var(--ink, #14181f)) 16%, var(--p6-line)) !important;
+  box-shadow:var(--p6-sh-1) !important;
+  transition:transform var(--p6-med) var(--p6-spring), box-shadow var(--p6-med) var(--p6-spring), background-color var(--p6-fast), border-color var(--p6-fast);
+  will-change:transform; cursor:pointer;
+}
+@media (hover:hover) and (pointer:fine){
+  html:not([data-heft="on"]) .rule-card.rule-card:hover{
+    transform:translateY(-3px); box-shadow:var(--p6-sh-2) !important;
+    border-color:color-mix(in srgb, var(--ac, var(--ink, #14181f)) 30%, var(--p6-line)) !important;
+  }
+}
+html:not([data-heft="on"]) .rule-card.rule-card:active{ transform:scale(.985); box-shadow:var(--p6-sh-1) !important; transition-duration:var(--p6-fast); }
+
+/* Themen-Etikett: kein Pillen-Kasten mehr, sondern eine Überzeile mit Punkt */
+html:not([data-heft="on"]) .rule-card .row-top{ margin-bottom:10px; min-height:0; }
+html:not([data-heft="on"]) .rule-card .cat-pill,
+html:not([data-heft="on"]) .rule-card[data-c] .cat-pill{
+  display:inline-flex; align-items:center; gap:8px; height:auto; padding:0; border:0; border-radius:0; box-shadow:none;
+  background:transparent !important; color:var(--ac-ink, var(--ink-soft)) !important;
+  font-size:.6875rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; line-height:1.2;
+}
+html:not([data-heft="on"]) .rule-card .cat-pill::before{
+  content:""; width:7px; height:7px; border-radius:50%; background:var(--ac, currentColor); flex:none;
+}
+html:not([data-heft="on"]) .rule-card h3{
+  margin:0 0 6px; font-size:1.1875rem; font-weight:650; line-height:1.25; letter-spacing:-.022em; color:var(--ink);
+}
+html:not([data-heft="on"]) .rule-card h3 a{ color:inherit; text-decoration:none; }
+html:not([data-heft="on"]) .rule-card p{
+  margin:0; font-size:.9375rem; line-height:1.55; color:var(--ink-soft, #4B5565); letter-spacing:-.003em;
+  display:-webkit-box; -webkit-line-clamp:2; -webkit-box-orient:vertical; overflow:hidden;
+}
+/* ganze Karte klickbar, Fokus sichtbar */
+html:not([data-heft="on"]) .rule-card:focus-within{ box-shadow:0 0 0 3px color-mix(in srgb, var(--accent, #2F5BFF) 35%, transparent), var(--p6-sh-1) !important; }
+
+/* Kachelansicht: etwas kompakter, gleiche Sprache */
+html:not([data-heft="on"]) .list.is-tiles .rule-card.rule-card{ padding:18px 20px; border-radius:var(--p6-r-lg); }
+html:not([data-heft="on"]) .list.is-tiles .rule-card h3{ font-size:1.0625rem; }
+html:not([data-heft="on"]) .list.is-tiles .tile-group-title,
+html:not([data-heft="on"]) .tile-group > h2,
+html:not([data-heft="on"]) .tile-group > h3{ font-size:.8125rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted, #6B7280); }
+
+/* ---------- 5. Leerer Zustand, Hinweis, Toast ---------- */
+.empty-state .big{ font-size:1.375rem; font-weight:700; letter-spacing:-.025em; }
+.submit-hint{ font-size:.875rem; color:var(--muted, #6B7280); }
+.submit-hint a{ font-weight:600; text-underline-offset:3px; }
+.toast{ border-radius:999px; box-shadow:var(--p6-sh-3); font-weight:600; letter-spacing:-.005em; }
+
+/* ---------- 6. Regel-Ansicht (Overlay) ---------- */
+.overlay-head{ -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px); }
+.overlay-body h2{ font-size:clamp(1.625rem, 1.2rem + 1.6vw, 2.25rem); font-weight:700; letter-spacing:-.035em; line-height:1.12; }
+.overlay-body .label, .diagram-section .label{ font-size:.75rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted, #6B7280); }
+.diagram-frame{ border-radius:var(--p6-r-xl); border:1px solid var(--p6-line); box-shadow:var(--p6-sh-1); }
+.note-box{ border-radius:var(--p6-r-lg); }
+.nav-buttons button{ border-radius:999px; font-weight:600; transition:transform var(--p6-med) var(--p6-spring), background-color var(--p6-fast); }
+.nav-buttons button:active{ transform:scale(.95); }
+
+/* ---------- 7. Dialoge, Menüs, Panels: ein Schwebe-Stil ---------- */
+.filter-panel, .fach-menu, .acct-menu, .news-card, .dlg{ border-radius:var(--p6-r-xl); box-shadow:var(--p6-sh-3); border:1px solid var(--p6-line); }
+.news-card h2{ font-size:1.5rem; font-weight:700; letter-spacing:-.03em; }
+.news-card button#newsClose, #newsClose{ border-radius:var(--p6-r-lg); font-weight:600; transition:transform var(--p6-med) var(--p6-spring); }
+#newsClose:active{ transform:scale(.97); }
+.fach-item{ border-radius:var(--p6-r-md); font-weight:600; }
+
+/* ---------- 8. Fußzeile: aufgeräumt ---------- */
+.sf{ border-top:1px solid var(--p6-line); background:transparent; }
+.sf .sf-brand-name{ font-size:1.125rem; font-weight:700; letter-spacing:-.03em; }
+.sf a{ text-underline-offset:3px; }
+.sf-social a{ border-radius:50%; transition:background-color var(--p6-fast), transform var(--p6-med) var(--p6-spring); }
+.sf-social a:hover{ background:color-mix(in srgb, var(--ink, #14181f) 7%, transparent); }
+.sf-social a:active{ transform:scale(.9); }
+
+/* ---------- 9. Bewegung: Karten gleiten sanft herein ---------- */
+@media (prefers-reduced-motion:no-preference){
+  html:not([data-heft="on"]) .rule-card.anim{ animation:p6In .6s var(--p6-spring) both; }
+  @keyframes p6In{ from{ opacity:0; transform:translateY(14px) scale(.985); } to{ opacity:1; transform:none; } }
+  /* Kopfzeile bekommt beim Scrollen eine Kante */
+  html:not([data-heft="on"]) .top{ transition:box-shadow .3s var(--p6-spring); }
+}
+@media (prefers-reduced-motion:reduce){
+  html:not([data-heft="on"]) .rule-card, html:not([data-heft="on"]) .rule-card:hover,
+  .fach-pill, .sq-btn, .chip, .top-actions *{ transition-duration:.01ms !important; animation:none !important; transform:none !important; }
+}
+
+/* ---------- 10. Große Bildschirme: Inhalt in ruhiger Breite ---------- */
+@media (min-width:1100px){
+  html:not([data-heft="on"]) .list{ gap:18px; }
+  html:not([data-heft="on"]) .rule-card.rule-card{ padding:26px 28px; }
+}
+
+/* ---------- 11. Schmale Handys: Kopfzeile passt immer in eine Zeile ---------- */
+@media (max-width:430px){
+  html:not([data-heft="on"]) .toprow{ gap:4px; }
+  html:not([data-heft="on"]) .fach-pill{ width:36px; height:36px; min-height:36px !important; margin-left:0; }
+  html:not([data-heft="on"]) .top-actions{ gap:0; }
+  html:not([data-heft="on"]) .top-actions .heft-btn,
+  html:not([data-heft="on"]) .top-actions .theme-btn,
+  html:not([data-heft="on"]) .top-actions .adv-top{ width:36px; height:36px; }
+  html:not([data-heft="on"]) .top-actions .heft-btn svg,
+  html:not([data-heft="on"]) .top-actions .theme-btn svg,
+  html:not([data-heft="on"]) .top-actions .adv-top svg{ width:20px; height:20px; }
+  html:not([data-heft="on"]) .top-actions .acct-link{ height:36px; padding-inline:14px; margin-left:4px; font-size:.8125rem; }
+}
+@media (max-width:360px){ html:not([data-heft="on"]) .top-actions .heft-btn{ display:none; } }
+
+/* ---------- 12. Desktop: Fachwahl direkt neben der Marke, Werkzeuge rechts, Filterleiste bündig ---------- */
+html:not([data-heft="on"]) .toprow .brand, html:not([data-heft="on"]) .toprow .brand.has-fach-menu{ margin-right:0 !important; }
+html:not([data-heft="on"]) .toprow .top-actions{ margin-left:auto; }
+html:not([data-heft="on"]) .filterbar .filter-btn{ margin-right:0; }
+html:not([data-heft="on"]) .filterbar{ padding-right:var(--h5-pad, 16px); box-sizing:border-box; }
