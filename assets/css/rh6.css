@@ -41,119 +41,143 @@ p{ text-wrap:pretty; }
 :focus-visible{ outline:2px solid var(--accent, #2F5BFF); outline-offset:3px; border-radius:8px; }
 a, button{ -webkit-tap-highlight-color:transparent; }
 
-/* ---------- 1. Kopfzeile: ruhig, Marke zuerst, Werkzeuge gruppiert ---------- */
-html:not([data-heft="on"]) .top{
-  background:color-mix(in srgb, var(--surface, #fff) 82%, transparent);
-  -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px);
-  box-shadow:0 1px 0 var(--p6-line);
-  padding-block:10px;
-}
-html:not([data-heft="on"]) .toprow{ min-height:44px; align-items:center; gap:10px; }
+/* ---------- 1. Kopfzeile: EINE Struktur für Normal- und Heft-Look ----------
+   Größen, Abstände und Anordnung gelten für beide Looks. Nur Farben/Schrift kommen aus dem jeweiligen Look. */
+:root{ --p6-btn:#2F5BFF; --p6-btn-hover:#1E45E0; --p6-on-btn:#fff; }
+html[data-heft="on"]{ --p6-btn:var(--pen, #1f2a8a); --p6-btn-hover:var(--pen, #1f2a8a); --p6-on-btn:var(--paper, #fff); }
 
-/* Marke: nie abgeschnitten, fest gesetzt, enger Zeichenabstand wie bei einem Logo-Schriftzug */
-.toprow .brand{ flex:0 0 auto !important; min-width:max-content; }
-html:not([data-heft="on"]) .toprow .brand h1{
-  font-size:1.5rem !important; font-weight:700; letter-spacing:-.035em; line-height:1; margin:0;
-  overflow:visible; text-overflow:clip; white-space:nowrap;
-}
-@media (max-width:420px){ html:not([data-heft="on"]) .toprow .brand h1{ font-size:1.3125rem !important; } }
+.top{ padding-block:10px; }
+.toprow{ min-height:44px; align-items:center; gap:8px; }
+.toprow .brand, .toprow .brand.has-fach-menu{ flex:0 0 auto !important; min-width:max-content; margin-right:0 !important; }
+.toprow .brand h1{ margin:0; line-height:1; white-space:nowrap; overflow:visible; text-overflow:clip; }
+html:not([data-heft="on"]) .toprow .brand h1{ font-size:1.5rem !important; font-weight:700; letter-spacing:-.035em; }
+.fach-wrap{ flex:0 0 auto; }
+.top-actions{ display:flex; align-items:center; gap:4px; margin-left:auto; position:relative; }
 
-/* Fachwahl: ruhiges Quadrat, gleiche Kante wie alles andere */
-html:not([data-heft="on"]) .fach-pill{
-  width:40px; height:40px; min-height:40px !important; margin-left:2px; border-radius:var(--p6-r-md);
-  background:color-mix(in srgb, var(--ink, #14181f) 6%, transparent); color:var(--ink);
-  transition:background-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+/* gleiche Größe für alle Werkzeug-Knöpfe */
+.top-actions .heft-btn, .top-actions .theme-btn, .top-actions .adv-top, .top-actions .view-btn, .fach-pill{
+  width:40px; height:40px; min-width:0 !important; min-height:0 !important; padding:0; display:inline-grid; place-items:center;
+  border-radius:12px; flex:none; transition:background-color var(--p6-fast), color var(--p6-fast), border-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
 }
-html:not([data-heft="on"]) .fach-pill:hover{ background:color-mix(in srgb, var(--ink, #14181f) 11%, transparent); }
-html:not([data-heft="on"]) .fach-pill:active{ transform:scale(.92); }
-.fach-pill svg, .fach-pill .fach-heft{ width:21px !important; height:21px !important; min-width:21px; }
+.top-actions .heft-btn:active, .top-actions .theme-btn:active, .top-actions .adv-top:active, .top-actions .view-btn:active, .fach-pill:active{ transform:scale(.9); }
+.top-actions svg, .fach-pill svg{ width:21px; height:21px; }
+.fach-pill .fach-chev, .fach-pill span:not(.fach-heft){ display:none; }
+.fach-pill{ margin-left:2px; }
 
-/* Werkzeuge rechts: eine Gruppe, gleiche Größe, kein Farbwirrwarr */
-html:not([data-heft="on"]) .top-actions{ display:flex; align-items:center; gap:2px; }
-html:not([data-heft="on"]) .top-actions .heft-btn,
-html:not([data-heft="on"]) .top-actions .theme-btn,
-html:not([data-heft="on"]) .top-actions .adv-top{
-  width:40px; height:40px; padding:0; display:inline-grid; place-items:center; border:0; border-radius:50%;
-  background:transparent; color:var(--ink-soft, #4B5565); box-shadow:none; animation:none;
-  transition:background-color var(--p6-fast), color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+/* Normal-Look: Fachwahl = Akzent-Knopf (wichtigste Navigation), übrige Werkzeuge = leise */
+html:not([data-heft="on"]) .top{ background:color-mix(in srgb, var(--surface, #fff) 88%, transparent); -webkit-backdrop-filter:saturate(180%) blur(22px); backdrop-filter:saturate(180%) blur(22px); box-shadow:0 1px 0 var(--p6-line); transition:box-shadow .3s var(--p6-spring); }
+html:not([data-heft="on"]) .top.rh-scrolled{ box-shadow:0 1px 0 var(--p6-line-strong), 0 10px 28px -14px rgba(16,24,40,.28); }
+html:not([data-heft="on"]) .fach-pill{ background:var(--accent-soft); color:var(--accent-fg, var(--accent)); border:1.5px solid color-mix(in srgb, var(--accent) 30%, transparent); }
+html:not([data-heft="on"]) .fach-pill:hover{ background:color-mix(in srgb, var(--accent) 20%, transparent); }
+html:not([data-heft="on"]) .top-actions .heft-btn, html:not([data-heft="on"]) .top-actions .theme-btn, html:not([data-heft="on"]) .top-actions .adv-top, html:not([data-heft="on"]) .top-actions .view-btn{
+  border:0; background:transparent; color:var(--ink-soft, #4B5565); box-shadow:none; animation:none;
 }
-html:not([data-heft="on"]) .top-actions .heft-btn:hover,
-html:not([data-heft="on"]) .top-actions .theme-btn:hover,
-html:not([data-heft="on"]) .top-actions .adv-top:hover{ background:color-mix(in srgb, var(--ink, #14181f) 7%, transparent); color:var(--ink); }
-html:not([data-heft="on"]) .top-actions .heft-btn:active,
-html:not([data-heft="on"]) .top-actions .theme-btn:active,
-html:not([data-heft="on"]) .top-actions .adv-top:active{ transform:scale(.88); }
-html:not([data-heft="on"]) .top-actions .heft-btn svg,
-html:not([data-heft="on"]) .top-actions .theme-btn svg,
-html:not([data-heft="on"]) .top-actions .adv-top svg{ width:21px; height:21px; }
-/* Adventskalender: Zahl als kleines Abzeichen statt großer grüner Kachel */
-html:not([data-heft="on"]) .adv-top .adv-top-n{
-  top:4px; right:2px; min-width:17px; height:17px; padding:0 4px; font-size:.625rem; font-weight:700; line-height:17px;
-  border-radius:9px; box-shadow:0 0 0 2px var(--surface, #fff);
+html:not([data-heft="on"]) .top-actions .heft-btn:hover, html:not([data-heft="on"]) .top-actions .theme-btn:hover, html:not([data-heft="on"]) .top-actions .adv-top:hover, html:not([data-heft="on"]) .top-actions .view-btn:hover,
+html:not([data-heft="on"]) .top-actions .view-btn[aria-expanded="true"]{ background:color-mix(in srgb, var(--ink, #14181f) 8%, transparent); color:var(--ink); }
+html:not([data-heft="on"]) .top-actions .heft-btn[aria-pressed="true"]{ background:var(--accent-soft); color:var(--accent-fg, var(--accent)); }
+/* Heft-Look: gleiche Formen, Stift-Farben */
+html[data-heft="on"] .top-actions .heft-btn, html[data-heft="on"] .top-actions .theme-btn, html[data-heft="on"] .top-actions .adv-top, html[data-heft="on"] .top-actions .view-btn{
+  border:1.5px solid transparent; background:transparent; color:var(--pen, #1f2a8a); box-shadow:none; animation:none;
 }
+html[data-heft="on"] .top-actions .heft-btn:hover, html[data-heft="on"] .top-actions .theme-btn:hover, html[data-heft="on"] .top-actions .adv-top:hover, html[data-heft="on"] .top-actions .view-btn:hover{ background:var(--marker, var(--bg-soft)); }
+html[data-heft="on"] .top-actions .heft-btn[aria-pressed="true"]{ background:var(--marker, var(--bg-soft)); border-color:var(--pen-soft, var(--pen)); }
+html[data-heft="on"] .fach-pill{ border:1.5px solid var(--pen-soft, var(--pen)); background:transparent; color:var(--pen); }
+html[data-heft="on"] .fach-pill:hover{ background:var(--marker, var(--bg-soft)); }
 
+/* Adventskalender: kleines Zahlen-Abzeichen */
+.top-actions .adv-top .adv-top-n{ top:3px; right:1px; min-width:17px; height:17px; padding:0 4px; font-size:.625rem; font-weight:700; line-height:17px; border-radius:9px; box-shadow:0 0 0 2px var(--surface, #fff); }
 
-/* Anmelden / Konto: der einzige gefüllte Knopf in der Kopfzeile */
-html:not([data-heft="on"]) .top-actions .acct-link{
-  height:40px; padding-inline:18px; margin-left:6px; display:inline-flex; align-items:center;
-  border:0; border-radius:999px; background:var(--ink, #14181f); color:var(--surface, #fff);
-  font-size:.875rem; font-weight:600; letter-spacing:-.005em; box-shadow:none;
-  transition:transform var(--p6-med) var(--p6-spring), opacity var(--p6-fast);
+/* Anmelden: der eine Hauptknopf der Kopfzeile, in der Akzentfarbe (Heft-Look behält seine eigene Stiftoptik, nur Größe/Form gleich) */
+.top-actions .acct-link{ height:40px; min-height:0 !important; min-width:0 !important; padding-inline:18px; margin-left:6px; display:inline-flex; align-items:center; border-radius:999px; font-size:.875rem; font-weight:600; letter-spacing:-.005em; box-shadow:none; text-decoration:none; transition:transform var(--p6-med) var(--p6-spring), background-color var(--p6-fast); }
+html:not([data-heft="on"]) .top-actions .acct-link{ border:0; background:var(--p6-btn); color:var(--p6-on-btn) !important; }
+html:not([data-heft="on"]) .top-actions .acct-link:hover{ background:var(--p6-btn-hover); color:var(--p6-on-btn) !important; }
+html[data-heft="on"] .top-actions .acct-link{ font-weight:400; font-size:1rem; }
+.top-actions .acct-link:active{ transform:scale(.94); }
+
+/* Konto-Chip: Avatar + Tarif (Gratis / Plus / Pro / Team / Besitzer) */
+.acct .acct-chip{ height:40px; min-width:0; margin-left:4px; }
+.acct-chip-plan{ font-size:.8125rem; font-weight:700; padding:0 12px 0 2px; }
+.acct-chip.free .acct-chip-plan{ color:var(--muted, #6B7280); }
+.acct-chip.team .acct-chip-plan, .acct-chip.owner .acct-chip-plan{ color:var(--u-ok, #1E8E4E); }
+.acct-chip.owner, .acct-chip.team{ border-color:var(--u-ok, #1E8E4E); }
+.u-badge.free{ color:var(--u-soft, #4B5565); background:transparent; border-color:var(--u-line, currentColor); }
+
+/* Fach-Menü: gleiche Sprache wie alle Menüs */
+.fach-menu{ min-width:220px; max-width:calc(100vw - 24px); padding:6px; border:1px solid var(--p6-line-strong); border-radius:var(--p6-r-xl); box-shadow:var(--p6-sh-3); }
+.fach-item{ min-height:48px; border-radius:var(--p6-r-md); font-size:1rem; font-weight:600; }
+.fach-item.hl{ color:var(--mv-on-acc, #fff) !important; }
+.fach-item.hl .fach-check{ color:inherit; }
+
+/* Darstellung-Menü (nur Handy, siehe rh6.js) */
+.view-btn, .view-menu{ display:none; }
+.view-menu{ position:absolute; right:0; top:calc(100% + 10px); z-index:950; width:min(280px, calc(100vw - 24px)); padding:12px;
+  background:var(--surface, #fff); border:1px solid var(--p6-line-strong); border-radius:var(--p6-r-xl); box-shadow:var(--p6-sh-3);
+  opacity:0; visibility:hidden; transform:translateY(-6px) scale(.98); transform-origin:top right; transition:opacity .2s, transform .35s var(--p6-spring), visibility 0s .35s; }
+.view-menu.open{ opacity:1; visibility:visible; transform:none; transition-delay:0s; }
+html[data-heft="on"] .view-menu{ background:var(--paper-glass, var(--surface)); border:1.5px solid var(--pen-soft, var(--pen)); border-radius:12px; color:var(--pen); }
+.vm-label{ font-size:.6875rem; font-weight:700; letter-spacing:.09em; text-transform:uppercase; color:var(--muted, #6B7280); margin:2px 4px 8px; }
+.vm-seg{ display:grid; grid-template-columns:repeat(3,1fr); gap:4px; padding:4px; border-radius:var(--p6-r-md); background:color-mix(in srgb, var(--ink, #14181f) 7%, transparent); }
+.vm-seg button{ min-height:40px; border:0; border-radius:9px; background:transparent; color:var(--ink-soft); font-size:.9375rem; font-weight:600; cursor:pointer; transition:background-color .2s, color .2s; }
+.vm-seg button[aria-pressed="true"]{ background:var(--surface, #fff); color:var(--ink); box-shadow:var(--p6-sh-1); }
+.vm-row{ display:flex; align-items:center; justify-content:space-between; width:100%; min-height:48px; margin-top:8px; padding:0 8px 0 12px; border:0; border-radius:var(--p6-r-md); background:transparent; color:var(--ink); font-size:1rem; font-weight:600; cursor:pointer; }
+.vm-row:hover{ background:color-mix(in srgb, var(--ink, #14181f) 6%, transparent); }
+.vm-sw{ position:relative; width:46px; height:28px; border-radius:99px; background:color-mix(in srgb, var(--ink, #14181f) 22%, transparent); transition:background-color .25s; }
+.vm-sw::after{ content:""; position:absolute; top:3px; left:3px; width:22px; height:22px; border-radius:50%; background:#fff; box-shadow:0 1px 3px rgba(0,0,0,.3); transition:transform .35s var(--p6-spring); }
+.vm-row[aria-checked="true"] .vm-sw{ background:var(--p6-btn); }
+.vm-row[aria-checked="true"] .vm-sw::after{ transform:translateX(18px); }
+html[data-heft="on"] .vm-seg button, html[data-heft="on"] .vm-row{ color:var(--pen); font-weight:400; }
+html[data-heft="on"] .vm-seg button[aria-pressed="true"]{ background:var(--marker, var(--bg-soft)); color:var(--pen); }
+
+/* ---------- Handy (bis 560 px): Heft-Look und Darstellung stecken im Menü ---------- */
+@media (max-width:560px){
+  .toprow{ gap:6px; }
+  .top-actions .heft-btn, .top-actions .theme-btn{ display:none !important; }
+  .view-btn{ display:inline-grid; }
+  .view-menu{ display:block; }
+  .top-actions .heft-btn, .top-actions .theme-btn, .top-actions .adv-top, .top-actions .view-btn, .fach-pill{ width:38px; height:38px; }
+  .top-actions .acct-link{ height:38px; padding-inline:16px; margin-left:4px; }
+  .acct .acct-chip{ height:38px; }
+  html:not([data-heft="on"]) .toprow .brand h1{ font-size:1.375rem !important; }
 }
-html:not([data-heft="on"]) .top-actions .acct-link:hover{ opacity:.88; }
-html:not([data-heft="on"]) .top-actions .acct-link:active{ transform:scale(.94); }
+@media (max-width:370px){ .acct-chip-plan{ display:none; } .acct .acct-chip{ padding-right:2px; } }
 
-/* ---------- 2. Suche: das Herz der Seite ---------- */
+/* ---------- 2. Suche: das Herz der Seite, auch im hellen Modus klar sichtbar ---------- */
 html:not([data-heft="on"]) .searchbar{ padding-block:14px 12px !important; gap:10px; align-items:center; }
 html:not([data-heft="on"]) .searchbar .searchwrap input{
-  height:54px; border-radius:var(--p6-r-lg); font-size:1rem; font-weight:500; letter-spacing:-.01em;
-  background:color-mix(in srgb, var(--ink, #14181f) 5.5%, transparent);
-  border:1.5px solid transparent; box-shadow:none;
-  padding-left:50px;
-  transition:background-color var(--p6-fast), border-color var(--p6-fast), box-shadow .3s var(--p6-spring);
+  height:54px; border-radius:var(--p6-r-lg); font-size:1rem; font-weight:500; letter-spacing:-.01em; padding-left:50px;
+  background:var(--surface, #fff); border:1.5px solid var(--p6-line-strong); box-shadow:var(--p6-sh-1);
+  transition:border-color var(--p6-fast), box-shadow .3s var(--p6-spring);
 }
 html:not([data-heft="on"]) .searchbar .searchwrap input::placeholder{ color:var(--muted, #6B7280); font-weight:400; }
-html:not([data-heft="on"]) .searchbar .searchwrap input:hover{ background:color-mix(in srgb, var(--ink, #14181f) 7.5%, transparent); }
-html:not([data-heft="on"]) .searchbar .searchwrap input:focus{
-  background:var(--surface, #fff); border-color:var(--accent, #2F5BFF);
-  box-shadow:0 0 0 5px color-mix(in srgb, var(--accent, #2F5BFF) 16%, transparent), var(--p6-sh-1);
-}
-html:not([data-heft="on"]) .searchbar .searchwrap .icon{ left:18px; color:var(--muted, #6B7280); transition:color var(--p6-fast); }
-html:not([data-heft="on"]) .searchbar .searchwrap input:focus ~ .icon,
-html:not([data-heft="on"]) .searchbar .searchwrap:focus-within .icon{ color:var(--accent-fg, var(--accent, #2F5BFF)); }
-.home-kbd{ border-radius:7px; font-size:.75rem; font-weight:600; background:var(--surface, #fff); box-shadow:0 1px 0 var(--p6-line); }
-
-/* KI- und Kurse-Quadrat: gleiche Höhe und Kante wie das Suchfeld, neutral, Symbol in Akzentfarbe */
+html:not([data-heft="on"]) .searchbar .searchwrap input:hover{ border-color:color-mix(in srgb, var(--ink, #14181f) 32%, transparent); }
+html:not([data-heft="on"]) .searchbar .searchwrap input:focus{ border-color:var(--accent); box-shadow:0 0 0 5px color-mix(in srgb, var(--accent) 18%, transparent); }
+html:not([data-heft="on"]) .searchbar .searchwrap .icon{ left:18px; color:var(--ink-soft, #4B5565); }
+html:not([data-heft="on"]) .searchbar .searchwrap:focus-within .icon{ color:var(--accent-fg, var(--accent)); }
+.home-kbd{ border-radius:7px; font-size:.75rem; font-weight:600; background:var(--bg-soft); border:1px solid var(--p6-line-strong); }
+/* KI + Kurse: Akzent-Quadrate, gleiche Höhe wie die Suche */
 html:not([data-heft="on"]) .searchbar .sq-btn{
   width:54px !important; height:54px; min-width:54px; border-radius:var(--p6-r-lg);
-  background:color-mix(in srgb, var(--ink, #14181f) 5.5%, transparent); color:var(--accent-fg, var(--accent, #2F5BFF));
-  box-shadow:none; border:1.5px solid transparent;
-  transition:background-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+  background:var(--accent-soft); color:var(--accent-fg, var(--accent)); border:1.5px solid color-mix(in srgb, var(--accent) 35%, transparent); box-shadow:var(--p6-sh-1);
+  transition:background-color var(--p6-fast), border-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
 }
-html:not([data-heft="on"]) .searchbar .sq-btn:hover{ background:color-mix(in srgb, var(--accent, #2F5BFF) 12%, transparent); }
+html:not([data-heft="on"]) .searchbar .sq-btn:hover{ background:color-mix(in srgb, var(--accent) 22%, transparent); border-color:var(--accent); }
 html:not([data-heft="on"]) .searchbar .sq-btn:active{ transform:scale(.93); }
-html:not([data-heft="on"]) .searchbar .sq-btn.locked{ color:var(--muted, #6B7280); }
+html:not([data-heft="on"]) .searchbar .sq-btn.locked{ background:var(--bg-soft); color:var(--ink-soft); border-color:var(--p6-line-strong); }
 html:not([data-heft="on"]) .searchbar .sq-ic svg{ width:23px; height:23px; stroke-width:1.9; }
+@media (max-width:420px){ html:not([data-heft="on"]) .searchbar .sq-btn{ width:50px !important; min-width:50px; height:50px; } html:not([data-heft="on"]) .searchbar .searchwrap input{ height:50px; } }
 
-/* ---------- 3. Filterleiste: leise Werkzeuge, ein Rhythmus ---------- */
+/* ---------- 3. Filterleiste ---------- */
 html:not([data-heft="on"]) .filterbar{ padding-top:12px !important; padding-bottom:6px; gap:8px; align-items:center; }
-html:not([data-heft="on"]) .filterbar .add-btn,
-html:not([data-heft="on"]) .filterbar .filter-btn,
-html:not([data-heft="on"]) .filterbar .layout-btn{
-  height:40px; border:1px solid var(--p6-line-strong); background:var(--surface, #fff); color:var(--ink);
-  font-size:.875rem; font-weight:600; letter-spacing:-.005em; box-shadow:none;
+html:not([data-heft="on"]) .filterbar .add-btn, html:not([data-heft="on"]) .filterbar .filter-btn, html:not([data-heft="on"]) .filterbar .layout-btn{
+  height:40px; border:1.5px solid var(--p6-line-strong); background:var(--surface, #fff); color:var(--ink);
+  font-size:.875rem; font-weight:600; letter-spacing:-.005em; box-shadow:var(--p6-sh-1);
   transition:background-color var(--p6-fast), border-color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
 }
 html:not([data-heft="on"]) .filterbar .layout-btn{ width:40px; padding:0; display:inline-grid; place-items:center; }
-html:not([data-heft="on"]) .filterbar .add-btn:hover,
-html:not([data-heft="on"]) .filterbar .filter-btn:hover,
-html:not([data-heft="on"]) .filterbar .layout-btn:hover{ border-color:var(--ink-soft, #4B5565); }
-html:not([data-heft="on"]) .filterbar .add-btn:active,
-html:not([data-heft="on"]) .filterbar .filter-btn:active,
-html:not([data-heft="on"]) .filterbar .layout-btn:active{ transform:scale(.95); }
-html:not([data-heft="on"]) .filterbar .result-count{ font-size:.8125rem; font-weight:500; color:var(--muted, #6B7280); font-variant-numeric:tabular-nums; letter-spacing:.005em; }
-html:not([data-heft="on"]) .filterbar .result-count .count{ font-weight:700; color:var(--ink-soft, #4B5565); }
-html:not([data-heft="on"]) .chip{ height:34px; border-radius:999px; font-size:.8125rem; font-weight:600; transition:transform var(--p6-med) var(--p6-spring); }
+html:not([data-heft="on"]) .filterbar .add-btn:hover, html:not([data-heft="on"]) .filterbar .filter-btn:hover, html:not([data-heft="on"]) .filterbar .layout-btn:hover{ border-color:var(--accent); color:var(--accent-fg, var(--accent)); background:var(--accent-soft); }
+html:not([data-heft="on"]) .filterbar .add-btn:active, html:not([data-heft="on"]) .filterbar .filter-btn:active, html:not([data-heft="on"]) .filterbar .layout-btn:active{ transform:scale(.95); }
+html:not([data-heft="on"]) .filterbar .result-count{ font-size:.8125rem; font-weight:500; color:var(--muted, #6B7280); font-variant-numeric:tabular-nums; }
+html:not([data-heft="on"]) .chip{ height:34px; border-radius:999px; font-size:.8125rem; font-weight:600; border:1.5px solid var(--p6-line-strong); transition:transform var(--p6-med) var(--p6-spring), background-color var(--p6-fast); }
 html:not([data-heft="on"]) .chip:active{ transform:scale(.94); }
 
 /* ---------- 4. Regel-Karten: Redaktion statt Etikett ---------- */
@@ -236,8 +260,6 @@ html:not([data-heft="on"]) .tile-group > h3{ font-size:.8125rem; font-weight:700
 
 /* ---------- 9. Bewegung: Karten gleiten sanft herein ---------- */
 @media (prefers-reduced-motion:no-preference){
-  html:not([data-heft="on"]) .rule-card.anim{ animation:p6In .6s var(--p6-spring) both; }
-  @keyframes p6In{ from{ opacity:0; transform:translateY(14px) scale(.985); } to{ opacity:1; transform:none; } }
   /* Kopfzeile bekommt beim Scrollen eine Kante */
   html:not([data-heft="on"]) .top{ transition:box-shadow .3s var(--p6-spring); }
 }
@@ -252,23 +274,169 @@ html:not([data-heft="on"]) .tile-group > h3{ font-size:.8125rem; font-weight:700
   html:not([data-heft="on"]) .rule-card.rule-card{ padding:26px 28px; }
 }
 
-/* ---------- 11. Schmale Handys: Kopfzeile passt immer in eine Zeile ---------- */
-@media (max-width:430px){
-  html:not([data-heft="on"]) .toprow{ gap:4px; }
-  html:not([data-heft="on"]) .fach-pill{ width:36px; height:36px; min-height:36px !important; margin-left:0; }
-  html:not([data-heft="on"]) .top-actions{ gap:0; }
-  html:not([data-heft="on"]) .top-actions .heft-btn,
-  html:not([data-heft="on"]) .top-actions .theme-btn,
-  html:not([data-heft="on"]) .top-actions .adv-top{ width:36px; height:36px; }
-  html:not([data-heft="on"]) .top-actions .heft-btn svg,
-  html:not([data-heft="on"]) .top-actions .theme-btn svg,
-  html:not([data-heft="on"]) .top-actions .adv-top svg{ width:20px; height:20px; }
-  html:not([data-heft="on"]) .top-actions .acct-link{ height:36px; padding-inline:14px; margin-left:4px; font-size:.8125rem; }
-}
-@media (max-width:360px){ html:not([data-heft="on"]) .top-actions .heft-btn{ display:none; } }
+/* ---------- 12. Heller Modus: kräftiger statt blass ---------- */
+:root:not([data-theme="dark"]):not([data-heft="on"]){
+  --p6-line-strong: color-mix(in srgb, var(--ink, #14181f) 24%, transparent);
 
-/* ---------- 12. Desktop: Fachwahl direkt neben der Marke, Werkzeuge rechts, Filterleiste bündig ---------- */
-html:not([data-heft="on"]) .toprow .brand, html:not([data-heft="on"]) .toprow .brand.has-fach-menu{ margin-right:0 !important; }
-html:not([data-heft="on"]) .toprow .top-actions{ margin-left:auto; }
-html:not([data-heft="on"]) .filterbar .filter-btn{ margin-right:0; }
-html:not([data-heft="on"]) .filterbar{ padding-right:var(--h5-pad, 16px); box-sizing:border-box; }
+}
+:root:not([data-theme="dark"]):not([data-heft="on"]) body{ background:#E9EDF5; }
+:root:not([data-theme="dark"]):not([data-heft="on"]) .rule-card.rule-card{
+  background:color-mix(in srgb, var(--ac, #8896ab) 22%, #fff);
+  border-color:color-mix(in srgb, var(--ac, #8896ab) 48%, transparent) !important;
+}
+:root:not([data-theme="dark"]):not([data-heft="on"]) .rule-card .cat-pill{ color:color-mix(in srgb, var(--ac, #44506a) 55%, #000) !important; }
+:root:not([data-theme="dark"]):not([data-heft="on"]) .rule-card p{ color:#3a4454; }
+
+/* ---------- 13. Alle weiteren Seiten (Konto, Kurse, Glossar, Anmeldung, Pro, Einreichen, Advent, Rechtliches) ---------- */
+html:not([data-heft="on"]) .page h1, html:not([data-heft="on"]) .u-hero h1{ font-size:clamp(1.75rem, 1.3rem + 2vw, 2.5rem); font-weight:700; letter-spacing:-.04em; line-height:1.1; }
+html:not([data-heft="on"]) .page h2{ letter-spacing:-.025em; }
+html:not([data-heft="on"]) .u-card, html:not([data-heft="on"]) .u-sec{ border-radius:var(--p6-r-xl); border:1.5px solid var(--p6-line-strong); box-shadow:var(--p6-sh-1); }
+html:not([data-heft="on"]) .u-row{ border-radius:var(--p6-r-md); }
+/* Eingabefelder überall gleich */
+html:not([data-heft="on"]) .page input:not([type="checkbox"]):not([type="radio"]):not([type="range"]):not([type="file"]),
+html:not([data-heft="on"]) .page select, html:not([data-heft="on"]) .page textarea{
+  min-height:50px; border-radius:var(--p6-r-md); border:1.5px solid var(--p6-line-strong); background:var(--surface, #fff); color:var(--ink); font-size:1rem;
+  transition:border-color var(--p6-fast), box-shadow .3s var(--p6-spring);
+}
+html:not([data-heft="on"]) .page input:focus, html:not([data-heft="on"]) .page select:focus, html:not([data-heft="on"]) .page textarea:focus{
+  outline:none; border-color:var(--accent); box-shadow:0 0 0 4px color-mix(in srgb, var(--accent) 18%, transparent);
+}
+/* Knöpfe: Hauptknopf = Akzent mit weißer Schrift, zweiter Knopf = Rahmen. Hover/Klick ändern nie den Schriftkontrast. */
+html:not([data-heft="on"]) .u-btn:not(.ghost):not(.danger), html:not([data-heft="on"]) .ai-btn:not(.ghost), html:not([data-heft="on"]) .p-btn{
+  background:var(--p6-btn); border-color:var(--p6-btn); color:var(--p6-on-btn);
+}
+html:not([data-heft="on"]) .u-btn:not(.ghost):not(.danger):hover, html:not([data-heft="on"]) .ai-btn:not(.ghost):hover, html:not([data-heft="on"]) .p-btn:hover{ background:var(--p6-btn-hover); border-color:var(--p6-btn-hover); color:var(--p6-on-btn); filter:none; }
+html:not([data-heft="on"]) .u-btn.ghost{ background:var(--surface, #fff); color:var(--ink); border-color:var(--p6-line-strong); }
+html:not([data-heft="on"]) .u-btn.ghost:hover{ background:var(--accent-soft); color:var(--accent-fg, var(--accent)); border-color:var(--accent); filter:none; }
+html:not([data-heft="on"]) .u-btn.ghost:active{ background:color-mix(in srgb, var(--accent) 22%, transparent); color:var(--ink); }
+html:not([data-heft="on"]) .u-btn:active:not(.ghost){ filter:none; background:var(--p6-btn-hover); color:var(--p6-on-btn); }
+.news-card button:active, #newsClose:active{ background:var(--accent-hover); color:#fff; }
+html:not([data-heft="on"]) .u-tab, html:not([data-heft="on"]) .u-chip{ font-weight:600; }
+html:not([data-heft="on"]) .u-tab[aria-selected="true"]{ background:var(--p6-btn); color:var(--p6-on-btn); }
+
+
+/* ---------- 14. Fehlerbehebung: Hover/Klick darf nie Schrift und Fläche gleichfarbig machen ---------- */
+html:not([data-heft="on"]) .ai-btn.ghost:hover, html:not([data-heft="on"]) .ai-btn.ghost:active, html:not([data-heft="on"]) .ai-btn.ghost:focus-visible{
+  background:color-mix(in srgb, var(--accent) 24%, var(--surface, #fff)); color:var(--accent-fg, var(--accent)); filter:none;
+}
+html:not([data-heft="on"]) .ai-btn:not(.ghost):not(.ai-del):hover{ background:var(--p6-btn-hover); color:var(--p6-on-btn); }
+html:not([data-heft="on"]) .ai-btn.ai-del:hover{ background:var(--danger-bg); color:var(--danger); filter:brightness(.96); }
+
+/* ---------- 15. Eine einzige Blau-Familie (Entscheidung: Blau bleibt als Akzent, sonst nur Schwarz/Weiß/Grau) ---------- */
+html[data-theme="light"][data-theme]:not([data-heft="on"]){
+  --accent:#2F5BFF; --accent-hover:#1E45E0; --accent-fg:#1E45E0; --accent-soft:#DCE6FF;
+  --p6-btn:#2F5BFF; --p6-btn-hover:#1E45E0;
+}
+html[data-theme="dark"][data-theme]:not([data-heft="on"]){
+  --accent:#3E69FF; --accent-hover:#2F5BFF; --accent-fg:#9DB4FF; --accent-soft:rgba(62,105,255,.24);
+  --p6-btn:#3E69FF; --p6-btn-hover:#2F5BFF;
+}
+
+/* ==========================================================================
+   16. ANIMATIONEN – ein System
+   Regeln: (1) Nur transform/opacity/Farbe werden animiert (läuft auf der GPU, kein Ruckeln).
+   (2) Eine Feder-Kurve, drei Zeiten: .18 s Rückmeldung, .38 s Bewegung, .6 s Auftritt.
+   (3) Einblend-Animationen nutzen "backwards" bzw. die Eigenschaft "translate", damit sie Hover/Klick
+       (transform) nie blockieren – das war die Kollision bei Karten, Kurs-Karten und Konto-Bereichen.
+   (4) Alles ruhig, wenn "Bewegung reduzieren" aktiv ist.
+   ========================================================================== */
+
+/* 16.1 Kollisionen beheben: Endzustand von Einblendungen darf Hover/Klick nicht überschreiben */
+.k-card, .k-unit, .tile-group, .u-card, .set-card, .e-item{ animation-fill-mode:backwards; }
+#dashBody > *, #kontoApp > *{ animation-fill-mode:backwards; }
+.fach-wrap.open .fach-item, .acct-menu.open > *{ animation-fill-mode:backwards; }
+
+/* 16.2 Regel-Karten gleiten beim Scrollen sanft herein (nur Browser mit Scroll-Animation; sonst unverändert) */
+@supports (animation-timeline: view()){
+  @media (prefers-reduced-motion:no-preference){
+    html:not([data-heft="on"]) .rule-card.rule-card{
+      animation:p6Reveal linear both !important; animation-timeline:view() !important; animation-range:entry 0% entry 38% !important;
+    }
+    @keyframes p6Reveal{ from{ opacity:.0; translate:0 22px; scale:.985; } to{ opacity:1; translate:0 0; scale:1; } }
+  }
+}
+/* Heft-Karten behalten ihre eigene Bewegung (leichtes Kippen), nur Hover/Klick-Rückmeldung ist gleich schnell */
+
+/* 16.3 Rückmeldung bei Berührung überall gleich: Menüpunkte, Chips, Listenzeilen */
+.fach-item, .acct-menu .u-row, .acct-menu button, .acct-menu a, .vm-row, .vm-seg button{
+  transition:background-color var(--p6-fast), color var(--p6-fast), transform var(--p6-med) var(--p6-spring);
+}
+.fach-item:active, .acct-menu button:active, .acct-menu a:active, .vm-row:active{ transform:scale(.97); }
+.mv-chip, .chip, .u-chip, .u-tab{ transition:background-color var(--p6-fast), color var(--p6-fast), border-color var(--p6-fast), transform var(--p6-med) var(--p6-spring); }
+.u-tab:active, .u-chip:active, .mv-chip:active{ transform:scale(.95); }
+.fav-star{ transition:transform var(--p6-med) var(--p6-spring), color var(--p6-fast); }
+.fav-star:active{ transform:scale(.85); }
+
+/* 16.4 Adventskalender-Geschenk: sanftes Wackeln als Hingucker (nur Symbol, Abzeichen bleibt ruhig) */
+@media (prefers-reduced-motion:no-preference){
+  .top-actions .adv-top svg{ animation:p6Wiggle 4.2s ease-in-out 1.2s infinite; transform-origin:50% 80%; }
+  @keyframes p6Wiggle{ 0%,86%,100%{ transform:none; } 90%{ transform:rotate(-12deg); } 94%{ transform:rotate(10deg); } 97%{ transform:rotate(-5deg); } }
+}
+
+/* 16.5 Hell/Dunkel und Heft-Look wechseln mit weichem Übergang (Klasse setzt rh6.js für 0,4 s) */
+html.rh-fade, html.rh-fade *, html.rh-fade *::before, html.rh-fade *::after{
+  transition:background-color .38s ease, color .38s ease, border-color .38s ease, fill .38s ease, stroke .38s ease, box-shadow .38s ease !important;
+}
+
+/* 16.6 Toast: von unten einschweben */
+.toast{ transition:opacity .25s ease, transform .45s var(--p6-spring); }
+
+/* 16.7 Sicherheitsnetz: wer "Bewegung reduzieren" aktiviert hat, bekommt keine Animationen, Zustände wechseln trotzdem sichtbar */
+@media (prefers-reduced-motion:reduce){
+  *, *::before, *::after{ animation-duration:.01ms !important; animation-iteration-count:1 !important; animation-delay:0s !important; transition-duration:.01ms !important; transition-delay:0s !important; scroll-behavior:auto !important; }
+  html:not([data-heft="on"]) .rule-card.rule-card{ animation:none !important; }
+}
+
+/* ==========================================================================
+   17. Auswahlleisten (Segmente): gleitende Markierung überall, ziehen wählt aus
+   Gilt für Kurse (Tabs, Segmente), Anmelden/Registrieren, Darstellung-Menü – gleiche Sprache wie Fach-Wahl.
+   ========================================================================== */
+.pc-seg.mv-bar, .vm-seg.mv-bar{ position:relative; }
+.pc-seg.mv-bar .mv-ind{ border-radius:8px; }
+.vm-seg.mv-bar .mv-ind{ border-radius:9px; }
+.vm-seg.mv-bar > button{ position:relative; z-index:1; }
+.auth-tabs.mv-bar{ display:flex; gap:4px; padding:4px; border:1.5px solid var(--border); border-radius:16px; background:var(--bg-soft); }
+.auth-tabs.mv-bar > button{ min-height:44px; border-radius:12px; color:var(--ink-soft); font-weight:600; }
+.auth-tabs.mv-bar .mv-ind{ border-radius:12px; }
+html[data-heft="on"] .auth-tabs.mv-bar{ background:transparent; border-color:var(--pen-soft); }
+html[data-heft="on"] .auth-tabs.mv-bar > button{ font-weight:400; color:var(--pen); }
+.mv-bar{ cursor:pointer; }
+.mv-bar > button{ -webkit-user-drag:none; }
+
+/* ==========================================================================
+   18. Filterpanel: weiches Öffnen UND Schließen, auf dem Handy als Sheet nach unten wegwischbar
+   ========================================================================== */
+.filter-panel[hidden], .filter-panel:not([hidden]){ display:flex !important; flex-direction:column; animation:none !important; }
+.filter-panel{ transform-origin:top right; will-change:transform, opacity; }
+.filter-panel[hidden]{ visibility:hidden; opacity:0; transform:translateY(-10px) scale(.97); pointer-events:none;
+  transition:opacity .18s ease, transform .26s var(--p6-spring), visibility 0s linear .26s; }
+.filter-panel:not([hidden]){ visibility:visible; opacity:1; transform:none; transition:opacity .2s ease, transform .5s var(--p6-spring), visibility 0s; }
+.filter-backdrop[hidden], .filter-backdrop:not([hidden]){ display:block !important; }
+.filter-backdrop{ transition:opacity .25s ease, visibility 0s; }
+.filter-backdrop[hidden]{ opacity:0; visibility:hidden; pointer-events:none; transition:opacity .22s ease, visibility 0s linear .22s; }
+.filter-backdrop:not([hidden]){ opacity:1; visibility:visible; }
+.filter-panel.fp-dragging{ transition:none !important; }
+@media (max-width:700px){
+  .filter-panel[hidden]{ transform:translateY(105%); transform-origin:bottom center; }
+  .filter-panel::before{ content:""; display:block; flex:none; width:38px; height:5px; margin:-4px auto 10px; border-radius:3px; background:var(--p6-line-strong); }
+}
+@media (prefers-reduced-motion:reduce){
+  .filter-panel[hidden], .filter-panel:not([hidden]), .filter-backdrop[hidden], .filter-backdrop:not([hidden]){ transition-duration:.01ms !important; }
+}
+
+/* ==========================================================================
+   19. Dialoge: Verlassen-Animation (rh6.js hält das Element 0,24 s, bevor es entfernt wird)
+   ========================================================================== */
+.dlg-back.is-leaving{ pointer-events:none; opacity:0; transition:opacity .24s ease; animation:none; }
+.dlg-back.is-leaving .dlg{ transform:translateY(24px) scale(.97); opacity:0; transition:transform .24s cubic-bezier(.4,0,1,1), opacity .2s ease; animation:none; }
+@media (max-width:599px){ .dlg-back.is-leaving .dlg{ transform:translateY(100%); opacity:1; } }
+
+/* ---------- 20. Touch-Steuerung für Gesten ----------
+   Seiten mit Reiter-Leisten: waagerechtes Wischen gehört der Seite (Reiter wechseln), senkrecht scrollen und Zoomen bleiben. */
+html:has(.k-tabs, .u-tabs, .auth-tabs) body{ touch-action:pan-y pinch-zoom; }
+/* Filterpanel-Kopf: hier darf gezogen werden (Sheet wegwischen) */
+@media (max-width:700px){ .filter-panel .fp-head, .filter-panel::before{ touch-action:none; } .filter-panel .fp-head{ padding-block:10px; } }
+
+/* Hauptknopf im Filterpanel: gleiches Blau wie alle Hauptknöpfe */
+html:not([data-heft="on"]) .fp-done{ background:var(--p6-btn); border-color:var(--p6-btn); color:var(--p6-on-btn); }
+html:not([data-heft="on"]) .fp-done:hover, html:not([data-heft="on"]) .fp-done:active{ background:var(--p6-btn-hover); color:var(--p6-on-btn); }
