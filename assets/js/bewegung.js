@@ -10,6 +10,7 @@
   var reduce = function(){ return window.matchMedia && matchMedia('(prefers-reduced-motion: reduce)').matches; };
   function buzz(ms){ try{ if(window.RH && RH.haptic) RH.haptic(ms); else if(navigator.vibrate) navigator.vibrate(ms); }catch(e){} }
   window.mvBuzz = buzz;
+  window.mvReduce = reduce;
 
   /* ---------- Rückmeldung beim Tippen ---------- */
   document.addEventListener('click', function(e){
@@ -139,7 +140,7 @@
     bar.addEventListener('pointermove', function(e){
       if(!down || e.pointerId !== down.id) return;
       if(!down.moved){
-        if(Math.abs(e.clientX - down.x) < 10) return;
+        if(Math.abs(e.clientX - down.x) < 6) return;
         down.moved = true; try{ bar.setPointerCapture(e.pointerId); }catch(_){}
       }
       var it = itemAt(bar, e.clientX);
@@ -149,11 +150,13 @@
       if(!down || e.pointerId !== down.id) return;
       var d = down; down = null;
       if(!d.moved) return;
+      var cur = selOf(bar) || bar.querySelector(':scope > [aria-selected="true"]');
+      /* ERST auswählen, DANN den nachfolgenden echten Klick blockieren. Vorher stand der Blocker davor und
+         hat den eigenen Auswahl-Klick verschluckt – darum musste man nach dem Ziehen nochmal tippen. */
+      if(d.over && d.over !== cur){ buzz(8); d.over.click(); } else moveInd(cur || d.start);
       var swallow = function(c){ c.preventDefault(); c.stopPropagation(); };
       bar.addEventListener('click', swallow, true);
-      setTimeout(function(){ bar.removeEventListener('click', swallow, true); }, 120);
-      var cur = selOf(bar) || bar.querySelector(':scope > [aria-selected="true"]');
-      if(d.over && d.over !== cur) d.over.click(); else moveInd(cur || d.start);
+      setTimeout(function(){ bar.removeEventListener('click', swallow, true); }, 250);
     }
     bar.addEventListener('pointerup', end); bar.addEventListener('pointercancel', end);
   }
@@ -200,7 +203,7 @@
   var queued = false;
   function scan(){
     queued = false;
-    document.querySelectorAll('.k-tabs:not([data-mv]), .fach-switch:not([data-mv])').forEach(initBar);
+    document.querySelectorAll('.k-tabs:not([data-mv]), .fach-switch:not([data-mv]), .pc-seg:not([data-mv]), .auth-tabs:not([data-mv]), .vm-seg:not([data-mv])').forEach(initBar);
     document.querySelectorAll('.u-tabs:not([data-mvd])').forEach(initDash);
   }
   function queue(){ if(!queued){ queued = true; requestAnimationFrame(scan); } }

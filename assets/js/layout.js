@@ -68,9 +68,9 @@
       const ini = esc((user.username || '?').trim().charAt(0).toUpperCase());
       const bill = RH.cfg().billing.enabled;
       const tier = bill && !user.admin ? (user.pro ? 'pro' : user.plus ? 'plus' : 'free') : 'free';
-      const planBadge = tier === 'pro' ? '<span class="u-badge pro">' + icon('crown', 12, true) + 'Pro</span>' : tier === 'plus' ? '<span class="u-badge plus">Plus</span>' : (user.owner ? '<span class="u-badge ok">Besitzer</span>' : user.admin ? '<span class="u-badge ok">Team</span>' : '');
-      host.innerHTML = '<button type="button" class="acct-chip ' + tier + '" id="acctBtn" aria-haspopup="true" aria-expanded="false" aria-label="Konto-Menü"><span class="u-av">' + ini + '</span>'
-        + (tier === 'pro' ? '<span class="acct-chip-plan">' + icon('crown', 13, true) + 'Pro</span>' : tier === 'plus' ? '<span class="acct-chip-plan">Plus</span>' : '') + '</button>'
+      const planBadge = tier === 'pro' ? '<span class="u-badge pro">' + icon('crown', 12, true) + 'Pro</span>' : tier === 'plus' ? '<span class="u-badge plus">Plus</span>' : (user.owner ? '<span class="u-badge ok">Besitzer</span>' : user.admin ? '<span class="u-badge ok">Team</span>' : bill ? '<span class="u-badge free">Gratis</span>' : '');
+      host.innerHTML = '<button type="button" class="acct-chip ' + (user.owner ? 'owner' : user.admin ? 'team' : tier) + '" id="acctBtn" aria-haspopup="true" aria-expanded="false" aria-label="Konto-Menü"><span class="u-av">' + ini + '</span>'
+        + (user.owner ? '<span class="acct-chip-plan">Besitzer</span>' : user.admin ? '<span class="acct-chip-plan">Team</span>' : tier === 'pro' ? '<span class="acct-chip-plan">' + icon('crown', 13, true) + 'Pro</span>' : tier === 'plus' ? '<span class="acct-chip-plan">Plus</span>' : bill ? '<span class="acct-chip-plan">Gratis</span>' : '') + '</button>'
         + '<div class="acct-menu" id="acctMenu" role="menu"><div class="am-head"><span class="u-av">' + ini + '</span><div class="am-head-tx"><b>' + esc(user.username) + '</b>' + planBadge + '</div></div>'
         + (user.admin ? '<a href="dashboard.html" role="menuitem">' + icon('dashboard', 18) + 'Dashboard</a>' : '')
         + '<a href="kurse.html" role="menuitem">' + icon('layers', 18) + 'Meine Kurse</a>'
