@@ -440,3 +440,7 @@ html:has(.k-tabs, .u-tabs, .auth-tabs) body{ touch-action:pan-y pinch-zoom; }
 /* Hauptknopf im Filterpanel: gleiches Blau wie alle Hauptknöpfe */
 html:not([data-heft="on"]) .fp-done{ background:var(--p6-btn); border-color:var(--p6-btn); color:var(--p6-on-btn); }
 html:not([data-heft="on"]) .fp-done:hover, html:not([data-heft="on"]) .fp-done:active{ background:var(--p6-btn-hover); color:var(--p6-on-btn); }
+
+/* ---------- 21. Kopfzeile + Suchleiste blickdicht (nichts scheint mehr beim Scrollen durch) ---------- */
+html:not([data-heft="on"]) .top, html:not([data-heft="on"]) .searchbar{ background:var(--surface, #fff); -webkit-backdrop-filter:none; backdrop-filter:none; }
+html[data-heft="on"] .searchbar{ background-color:var(--paper, #fff); }
