@@ -444,3 +444,49 @@ html:not([data-heft="on"]) .fp-done:hover, html:not([data-heft="on"]) .fp-done:a
 /* ---------- 21. Kopfzeile + Suchleiste blickdicht (nichts scheint mehr beim Scrollen durch) ---------- */
 html:not([data-heft="on"]) .top, html:not([data-heft="on"]) .searchbar{ background:var(--surface, #fff); -webkit-backdrop-filter:none; backdrop-filter:none; }
 html[data-heft="on"] .searchbar{ background-color:var(--paper, #fff); }
+
+/* ==========================================================================
+   22. Runde 5: Ränder, Überziehen, Menü nur wo nötig, Heft-Knopf ohne Dauerfarbe, Feinschliff
+   ========================================================================== */
+/* 22.1 Suchleiste: kein Spalt mehr oberhalb (Subpixel-Streifen), blickdicht bis an den Rand */
+.searchbar{ top:-1px !important; padding-top:calc(12px + 1px) !important; box-shadow:0 -2px 0 var(--surface, #fff); }
+html[data-heft="on"] .searchbar{ box-shadow:0 -2px 0 var(--paper, #fff); }
+/* 22.2 Oben überziehen (Gummiband): Hintergrund hinter der Seite hat die Farbe der Kopfzeile, nichts springt heraus */
+html:not([data-heft="on"]){ background:var(--surface, #fff); }
+html[data-heft="on"]{ background:var(--paper, #fff); }
+html:not([data-heft="on"]) body{ min-height:100vh; min-height:100dvh; }
+/* 22.3 "Darstellung"-Menü gibt es nur auf kleinen Displays – groß ist es komplett weg (Fehler: Regel setzte display überall) */
+.top-actions .view-btn, .top-actions .view-menu{ display:none !important; }
+@media (max-width:560px){
+  .top-actions .view-btn{ display:inline-grid !important; }
+  .top-actions .view-menu{ display:block !important; }
+}
+/* 22.4 Heft-Knopf ist ein einfacher Umschalter und zeigt keinen "gewählten" Zustand */
+.top-actions .heft-btn, .top-actions .heft-btn[aria-pressed="true"], .top-actions .heft-btn.on, .top-actions .heft-btn.active{
+  background:transparent !important; border-color:transparent !important; box-shadow:none !important;
+}
+html:not([data-heft="on"]) .top-actions .heft-btn[aria-pressed="true"]{ color:var(--ink-soft, #4B5565) !important; }
+html[data-heft="on"] .top-actions .heft-btn[aria-pressed="true"]{ color:var(--pen, #1f2a8a) !important; }
+.top-actions .heft-btn:hover{ background:color-mix(in srgb, var(--ink, #14181f) 8%, transparent) !important; }
+html[data-heft="on"] .top-actions .heft-btn:hover{ background:var(--marker, var(--bg-soft)) !important; }
+
+/* 22.5 Karten: Pfeil als "öffnen"-Hinweis (wie bei Linear/Notion), nur wo es Hover gibt */
+@media (hover:hover) and (pointer:fine){
+  html:not([data-heft="on"]) .rule-card.rule-card::after{
+    content:""; position:absolute; right:22px; top:24px; width:18px; height:18px; opacity:0; transform:translateX(-6px);
+    background:var(--ac-ink, var(--ink-soft)); -webkit-mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+            mask:url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M5 12h14M13 6l6 6-6 6'/%3E%3C/svg%3E") center/contain no-repeat;
+    transition:opacity var(--p6-fast), transform var(--p6-med) var(--p6-spring); pointer-events:none;
+  }
+  html:not([data-heft="on"]) .rule-card.rule-card:hover::after{ opacity:.75; transform:none; }
+}
+
+/* 22.6 "Nach oben"-Knopf (erscheint erst nach langem Scrollen) */
+.to-top{ position:fixed; right:max(16px, env(safe-area-inset-right)); bottom:max(18px, env(safe-area-inset-bottom)); z-index:40; width:48px; height:48px; border-radius:50%;
+  display:grid; place-items:center; border:1.5px solid var(--p6-line-strong); background:var(--surface, #fff); color:var(--ink); box-shadow:var(--p6-sh-2); cursor:pointer;
+  opacity:0; visibility:hidden; transform:translateY(12px) scale(.9); transition:opacity .2s, transform .45s var(--p6-spring), visibility 0s .45s, background-color .18s; }
+.to-top.show{ opacity:1; visibility:visible; transform:none; transition-delay:0s; }
+.to-top:hover{ background:var(--accent-soft); color:var(--accent-fg, var(--accent)); border-color:var(--accent); }
+.to-top:active{ transform:scale(.9); }
+.to-top svg{ width:22px; height:22px; }
+html[data-heft="on"] .to-top{ border-color:var(--pen-soft, var(--pen)); color:var(--pen); background:var(--paper, #fff); border-radius:12px; }

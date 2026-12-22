@@ -1,0 +1,84 @@
+/* Neuer Aufbau: schwarze Bühne oben, weiße Seite, Regeln als Karten. Der Heft-Look bleibt unberührt. */
+html[data-heft="off"]{
+  --d-bg:#fff; --d-card:#f5f5f7; --d-ink:#1d1d1f; --d-mute:#6e6e73; --d-stage:#000; --d-blue:#0a6cff;
+  &[data-theme="dark"]{ --d-bg:#0d0d0f; --d-card:#1c1c1e; --d-ink:#f5f5f7; --d-mute:#a1a1a6; }
+  & body{ background:var(--d-bg); overflow-x:clip; }
+
+  /* Kopfzeile auf allen Seiten */
+  & .top{ background:var(--d-stage)!important; border:0!important; box-shadow:none!important; backdrop-filter:none!important; }
+  & .top :is(.brand h1,.top-actions>button,.top-actions>a:not(.acct-link),.fach-pill){ color:#fff!important; }
+  & .top .brand h1{ font-size:1.35rem; font-weight:700; letter-spacing:-.02em; }
+
+  /* Bühne der Startseite: Fächer und Suche */
+  & body:has(#list) main{ max-width:1120px; margin-inline:auto; padding-top:0; }
+  & body:has(#list) :is(.fach-switch,.searchbar){ background:var(--d-stage)!important; box-shadow:0 0 0 100vmax var(--d-stage); clip-path:inset(0 -100vmax); margin-block:0!important; border:0; border-radius:0; }
+  & .fach-switch{ display:flex; justify-content:flex-start; gap:clamp(16px,4vw,40px); padding:clamp(28px,7vw,72px) 0 8px; overflow-x:auto; scrollbar-width:none; }
+  & .fach-switch button{ background:none!important; box-shadow:none!important; border:0; padding:4px 0 10px; border-radius:0; flex:none;
+    font-size:clamp(1.25rem,4.6vw,3rem); font-weight:700; letter-spacing:-.03em; color:#77777c!important; border-bottom:3px solid transparent; transition:color .2s,border-color .2s; }
+  & .fach-switch button.on{ color:#fff!important; border-bottom-color:var(--d-blue); }
+  & body:has(#list) .searchbar{ padding-block:14px 28px; gap:10px; }
+  & body:has(#list) .searchwrap input{ height:58px; border-radius:16px; border:0; background:#fff; color:#1d1d1f; font-size:1.1rem; }
+  & body:has(#list) .searchwrap .icon{ color:#6e6e73; }
+  & body:has(#list) .sq-btn{ width:58px; height:58px; border-radius:16px; background:#1c1c1e!important; color:#fff!important; border:0; }
+
+  /* Werkzeugleiste */
+  & body:has(#list) .filterbar{ padding-block:20px 16px; border:0; background:var(--d-bg); box-shadow:none; }
+
+  /* Regeln: Karten im Raster, Titel oben, Thema unten */
+  & .list:not(:has(.tile-group)){ display:grid!important; grid-template-columns:repeat(auto-fill,minmax(min(100%,320px),1fr)); gap:14px; }
+  & .list>.rule-card{ display:flex; flex-direction:column; margin:0!important; min-height:168px; padding:22px; border:0!important; border-radius:22px; background:var(--d-card)!important; box-shadow:none; transition:transform .25s cubic-bezier(.2,.8,.2,1); }
+  & .list>.rule-card:active{ transform:scale(.98); }
+  & .list>.rule-card h3{ order:-1; font-size:1.35rem; line-height:1.2; letter-spacing:-.02em; color:var(--d-ink); margin:0 0 8px; }
+  & .list>.rule-card .row-top{ order:3; margin-top:auto; padding-top:14px; justify-content:space-between; }
+  & .list>.rule-card .cat-pill{ background:none; padding:0; color:var(--d-mute); font-weight:500; }
+  @media (hover:hover){ & .list>.rule-card:hover{ transform:translateY(-3px); } }
+
+  /* Schwarzer Abschluss */
+  & footer{ background:var(--d-stage)!important; color:#d1d1d6; border:0; margin-top:64px; }
+  & footer :is(a,p,span,b,strong){ color:#d1d1d6!important; }
+  & :focus-visible{ outline:3px solid var(--d-blue); outline-offset:2px; }
+}
+@media (prefers-reduced-motion:reduce){ .rule-card{ transition:none!important; } }
+
+/* Alle Unterseiten */
+html[data-heft="off"]{
+  /* Seitentitel auf der schwarzen Bühne */
+  & .page-title{ font-size:clamp(2rem,6vw,3.5rem); font-weight:700; letter-spacing:-.035em; line-height:1.08; text-align:left; }
+  & main>:is(.page-title,.page-lead){ background:var(--d-stage); box-shadow:0 0 0 100vmax var(--d-stage); clip-path:inset(0 -100vmax); margin:0!important; }
+  & main>.page-title{ color:#fff; padding:clamp(32px,7vw,72px) 0 20px; }
+  & main>.page-lead{ color:#a1a1a6; padding:0 0 28px; max-width:none; text-align:left; font-size:1.05rem; }
+  & main:has(>.page-title){ padding-top:0; }
+  & main>.page-title+:not(.page-lead), & main>.page-lead+*{ margin-top:28px; }
+
+  /* Karten: Anmeldung, Konto, Admin, Pro, Kurse, Glossar, Einreichen, KI */
+  & :is(.auth-card,.u-card,.u-sec,.plan,.e-grp,.einr fieldset,.gl-card,.k-c,.k-new,.k-today,.k-unit,.k-rule,.k-form,.k-summary,.k-review,.k-sa-task,.ai-rule){
+    background:var(--d-card); border:0; border-radius:22px; box-shadow:none; }
+  & :is(.auth-card,.plan,.e-grp){ padding:clamp(20px,4vw,32px); }
+  /* Felder heben sich von den Karten ab */
+  & :is(input:not([type=checkbox],[type=radio],[type=range],[type=file],#searchInput),select,textarea){ background:var(--d-bg); color:var(--d-ink); border-radius:14px; font-size:max(1rem,16px); }
+  /* Knöpfe */
+  & :is(.ai-btn,.u-btn,.gl-btn){ border-radius:999px; font-weight:600; }
+  & .ai-btn:not(.ghost,.link), & .u-btn.solid{ background:var(--d-blue); color:#fff; border-color:transparent; }
+
+  /* Konto: Kopfblock schwarz */
+  & .u-hero{ background:var(--d-stage); color:#fff; border-radius:22px; padding:28px; }
+  & .u-hero :is(h1,h2,p,span,b){ color:#fff; }
+
+  /* Raster auf breiten Bildschirmen */
+  & :is(.gl-list,.k-courses,.k-clist){ display:grid; grid-template-columns:repeat(auto-fill,minmax(min(100%,300px),1fr)); gap:14px; align-items:stretch; }
+  & .gl-list>:not(.gl-card){ grid-column:1/-1; }
+  & .plans{ gap:14px; align-items:stretch; }
+  & .plan:has(.plan-badge){ outline:2px solid var(--d-blue); }
+
+  /* Pro und KI */
+  & .pro-hero{ text-align:left; }
+
+  /* Rechtstexte: schmale Lesespalte */
+  & .legal{ max-width:68ch; line-height:1.65; }
+  & .legal h2{ margin-top:2.2em; letter-spacing:-.02em; }
+
+  /* Adventskalender */
+  & .door-front{ border-radius:18px; }
+  /* Dialoge und Blätter */
+  & :is(.gl-dlg,.gl-sheet,.fach-menu,.filter-panel){ border-radius:22px; }
+}
