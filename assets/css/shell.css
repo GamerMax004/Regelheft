@@ -1,0 +1,46 @@
+html[data-heft="off"]{
+  & .top{ position:sticky!important; transform:none!important; top:calc(10px + env(safe-area-inset-top,0px)); z-index:40; max-width:1180px; width:calc(100% - 20px); margin:10px auto 0; padding:6px 10px!important; border:0!important; border-radius:28px; background:#111!important; box-shadow:0 8px 28px rgb(0 0 0/.22); }
+  & .top .toprow{ padding-block:0; min-height:46px; }
+  & .top :is(.brand h1,.top-actions>button,.top-actions>a:not(.acct-link),.fach-pill){ color:#fff!important; }
+  & .top .brand h1{ font-size:1.15rem; }
+
+  /* Suche und Werkzeuge: ein Dock */
+  & #searchbar{ display:flex!important; flex-wrap:wrap; align-items:center; gap:8px; margin:0!important; padding:8px!important; max-width:none; width:auto; border:0!important; box-shadow:none; background:#111!important; }
+  & #searchbar .searchwrap{ flex:1 1 100%; }
+  & #searchbar .searchwrap input{ height:46px; border-radius:999px; border:0; background:#fff; color:#1d1d1f; }
+  & #searchbar .searchwrap .icon{ color:#6e6e73; }
+  & .dock-tools{ display:flex; flex:1; justify-content:space-around; gap:6px; }
+  & .dock-tools>*{ display:grid; place-items:center; width:44px; height:44px; min-width:0; padding:0; margin:0; border:0!important; border-radius:50%; background:#2a2a2c!important; color:#fff!important; box-shadow:none!important; }
+  & .dock-tools>* span:not([data-icon],.sq-ic){ display:none; }
+  & .dock-tools>[hidden]{ display:none; }
+  @media (max-width:699px){
+    & body>#searchbar{ position:fixed!important; z-index:45; inset:auto 10px calc(10px + env(safe-area-inset-bottom,0px)) 10px!important; border-radius:28px; box-shadow:0 10px 36px rgb(0 0 0/.35); }
+    & body:has(>#searchbar) main{ padding-bottom:150px; }
+  }
+  @media (min-width:700px){ & .top #searchbar{ position:static!important; flex-wrap:nowrap; padding:4px 0!important; } & .top #searchbar .searchwrap{ flex:1 1 auto; } & .top .dock-tools{ flex:none; } }
+  @media (min-width:1100px){ & body:has(#searchbar) .top{ display:flex; align-items:center; gap:20px; border-radius:999px; } & .top .toprow{ display:contents; } & .top .brand{ order:1; } & .top #searchbar{ order:2; flex:1; } & .top .toprow>:not(.brand){ order:3; } }
+
+  /* Filter als Blatt bzw. Dialog */
+  & body>#filterBackdrop:not([hidden]){ position:fixed; inset:0; z-index:60; background:rgb(0 0 0/.4); }
+  & body>#filterPanel{ position:fixed!important; z-index:61; inset:auto 10px 10px 10px!important; margin:auto; max-width:440px; width:auto; max-height:75dvh; overflow:auto; border-radius:28px; }
+  @media (min-width:700px){ & body>#filterPanel{ inset:96px 0 auto 0!important; } }
+  & #filterBar{ background:none; border:0; box-shadow:none; position:static; }
+
+  /* Regeln: 1, 2, 3 Spalten; Kacheln immer mehr */
+  & body:has(#list) main{ max-width:1180px; margin-inline:auto; }
+  & #list.list{ max-width:1180px; }
+  @media (min-width:700px){ & #list.list:not(.is-tiles){ display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr)); gap:12px; align-items:stretch; } & #list:not(.is-tiles)>.rule-card{ margin:0!important; } }
+  @media (min-width:1100px){ & #list.list:not(.is-tiles){ grid-template-columns:repeat(3,minmax(0,1fr)); } }
+  & #list.is-tiles .tile-group>:not(h3):has(.rule-card){ display:grid!important; grid-template-columns:repeat(2,minmax(0,1fr))!important; gap:10px; }
+  @media (min-width:700px){ & #list.is-tiles .tile-group>:not(h3):has(.rule-card){ grid-template-columns:repeat(4,minmax(0,1fr))!important; } }
+  @media (min-width:1100px){ & #list.is-tiles .tile-group>:not(h3):has(.rule-card){ grid-template-columns:repeat(5,minmax(0,1fr))!important; } }
+
+  /* Unterseiten: Navigation, große Titel, ruhige Karten */
+  & .shell-links{ display:flex; gap:4px; overflow-x:auto; scrollbar-width:none; }
+  & .shell-links a{ flex:none; padding:7px 14px; border-radius:999px; color:#d1d1d6; text-decoration:none; font-size:.9rem; font-weight:600; }
+  & .shell-links a[aria-current]{ background:#fff; color:#111; }
+  & .page-title{ font-size:clamp(2rem,6vw,3.2rem); letter-spacing:-.035em; line-height:1.1; text-align:left; }
+  & .page-lead{ text-align:left; }
+  & :is(.auth-card,.u-card,.plan,.e-grp,.gl-card,.k-c,.k-new,.k-today,.k-unit,.k-rule,.k-form){ border-radius:24px; box-shadow:none; }
+}
+html[data-heft="off"] #searchbar .dock-tools>*{ flex:none!important; width:44px!important; height:44px!important; min-width:44px!important; border-radius:50%!important; }
