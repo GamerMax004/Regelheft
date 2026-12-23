@@ -24,13 +24,14 @@ const find=re=>[...document.querySelectorAll('.top button,.top a')].find(e=>re.t
 const item=(label,icon,href,fn)=>{const a=el(href?'a':'button','');if(href)a.href=href;else{a.type='button';a.onclick=e=>{e.stopPropagation();menu.hidden=true;setTimeout(fn)}}a.innerHTML=svg(icon)+'<span></span>';a.lastChild.textContent=label;menu.append(a)};
 const open=kind=>{const same=!menu.hidden&&menu.dataset.k===kind;menu.hidden=same;if(same)return;menu.dataset.k=kind;menu.innerHTML='';
   if(kind==='set'){const h=find(/Heft-Look/),d=find(/^Darstellung/);if(h)item('Heft-Look',I.book,null,()=>h.click());if(d){const seg=el('div','shell-seg'), now=()=>localStorage.getItem('regelheft-theme')||'auto';
-      [['light','Hell'],['dark','Dunkel'],['auto','Auto']].forEach(([m,l])=>{const x=mk(now()===m?'on':'',l,l);x.onclick=e=>{e.stopPropagation();const t=window.RH&&RH.toast;if(t)RH.toast=()=>{};for(let i=0;i<3&&now()!==m;i++)d.click();if(t)RH.toast=t;[...seg.children].forEach(c=>c.classList.toggle('on',c===x))};seg.append(x)});menu.append(seg)} return}
-  if(kind==='fach'){[['mathe','Mathe','π'],['physik','Physik','⚡'],['chemie','Chemie','⚗'],['biologie','Biologie','❋']].forEach(([id,l,i])=>{const a=el('a','shell-fach '+id);a.href='index.html?fach='+id;a.innerHTML='<b>'+i+'</b>'+l;if((localStorage.getItem('regelheft-fach')||'mathe')===id)a.setAttribute('aria-current','true');menu.append(a)});return}
+      [['light','Hell'],['dark','Dunkel'],['auto','Auto']].forEach(([m,l])=>{const x=mk(now()===m?'on':'',l,l);x.onclick=e=>{e.stopPropagation();const t=window.RH&&RH.toast;if(t)RH.toast=()=>{};const r=gear.getBoundingClientRect();root.style.setProperty('--ox',(r.x+r.width/2)+'px');root.style.setProperty('--oy',(r.y+r.height/2)+'px');
+        const go=()=>{for(let i=0;i<3&&now()!==m;i++)d.click();if(t)RH.toast=t;paint()};document.startViewTransition?document.startViewTransition(go):go();[...seg.children].forEach(c=>c.classList.toggle('on',c===x))};seg.append(x)});menu.append(seg)} return}
+  if(kind==='fach'){const cur=localStorage.getItem('regelheft-fach')||'mathe';[['mathe','Mathe','M5 19V6M19 19V6M3 6h18'],['physik','Physik','M13 3L5 14h6l-1 7 9-12h-6z'],['chemie','Chemie','M9 3h6M10 3v6l-5 10a1.5 1.5 0 001.4 2h11.2a1.5 1.5 0 001.4-2L14 9V3'],['biologie','Biologie','M5 19C5 9 11 4 20 4c0 10-6 16-15 15zM5 19l8-8']].filter(x=>x[0]!==cur).forEach(([id,l,d])=>item(l,d,'index.html?fach='+id));return}
   const acc=$('acctMenu');
   if(acc){[...acc.children].forEach(c=>{const n=c.cloneNode(true);n.removeAttribute('id');if(c.id==='acctLogout')n.onclick=()=>c.click();menu.append(n)})}
   item('KI-Aufgabenhilfe',I.ki,'ki.html');
   if(!acc){item('Kurse',I.kurse,'kurse.html');item('Glossar',I.book,'glossar.html');item('Konto',I.user,'konto.html')}
-  const g=find(/Advent/);if(g)item('Adventskalender',I.gift,null,()=>g.click());
+  if(find(/Advent/)||document.querySelector('a[href*="advent.html"]'))item('Adventskalender',I.gift,'advent.html');
   const out=menu.querySelector('.am-out');if(out)menu.append(out)};
 gear.onclick=e=>{e.stopPropagation();open('set')}; more.onclick=e=>{e.stopPropagation();open('menu')};
 document.addEventListener('click',e=>{if(!menu.contains(e.target))menu.hidden=true});
@@ -44,10 +45,12 @@ const tidy=()=>{
   document.querySelectorAll('.top button,.top a').forEach(o=>{const l=o.getAttribute('aria-label')||o.title||'';if(/Heft-Look|^Darstellung|Advent|Glossar/.test(l)&&!o.closest('.shell-links,[role=menu],.dock-tools')||o.matches('#acctBtn,a.acct-chip'))o.classList.add('in-menu')});
   const pill=document.querySelector('.fach-pill'), f={physik:'Physik',chemie:'Chemie',biologie:'Biologie'}[localStorage.getItem('regelheft-fach')]||'Mathe'; set(pill,'n',f);
   if($('filterBtn')){const c=document.querySelectorAll('#chips .chip:not(.chip-more,.chip-reset,.chip-clear)').length;set($('filterBtn'),'count',c?String(c):'')}
+  let last;document.querySelectorAll('#list:not(.is-tiles)>.rule-card').forEach(c=>{const k=c.querySelector('.cat-pill')?.textContent;c.classList.toggle('newcat',last!==undefined&&k!==last);last=k});
+  document.body.classList.toggle('has-note',note.classList.contains('has'));
   const n=$('siteNotice'); if(!n){if(note.classList.contains('has'))note.className='shell-note';}
   else if(!n.dataset.sh){n.dataset.sh=1;const t=(n.innerHTML.match(/notice--(\w+)/)||[])[1], x=n.querySelector('.notice-text')||n.querySelector('.notice');
     note.innerHTML='<b>'+(t==='warn'?'!':t==='success'?'✓':'i')+'</b><span>'+(x?x.innerHTML:'')+'</span>';note.classList.add('has');setTimeout(()=>show(true),400)}
-  const h=bar&&top.querySelector('.brand h1'); if(h&&h.textContent!==f+' ⌄')h.textContent=f+' ⌄';
+  const h=bar&&top.querySelector('.brand h1'); if(h&&h.textContent!==f)h.textContent=f;
 };
 tidy(); new MutationObserver(tidy).observe(document.body,{childList:true,subtree:true});
 })();
