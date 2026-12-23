@@ -1,7 +1,6 @@
 html[data-heft="off"]{
   background:var(--sh);
   --line:rgb(128 128 128/.28);
-  & body::before{ content:""; position:fixed; inset:0 0 auto; height:calc(10px + env(safe-area-inset-top,0px)); background:var(--sh); z-index:39; }
   & footer{ background:var(--sh)!important; }
 
   /* Navbar: eine Zeile, Farbe wie die Seite */
@@ -103,3 +102,30 @@ html[data-heft="off"]{
   html[data-heft="off"] .top .acct-link{ padding:6px 10px; font-size:.82rem; }
 }
 @media (max-width:375px){ html[data-heft="off"] .top .acct-link{ display:none!important; } html[data-heft="off"] .top .shell-gear{ margin-left:auto!important; } }
+html[data-heft="off"]{
+  & body::before{ content:none!important; }
+  & .top .shell-btn{ flex:0 0 38px!important; width:38px!important; height:38px!important; min-width:0!important; min-height:0!important; padding:0!important; }
+  & body:has(#searchbar) .top .fach-wrap{ display:none!important; }
+  & body:has(#searchbar) .top .brand{ cursor:pointer; margin-right:auto; }
+  & .shell-menu[data-k="fach"]{ right:auto; left:max(10px,calc(50vw - 590px)); display:grid; grid-template-columns:1fr 1fr; gap:8px; width:250px; }
+  & .shell-menu[data-k="fach"][hidden]{ display:none; }
+  & .shell-menu>a.shell-fach{ flex-direction:column; justify-content:center; gap:4px; height:96px; font-weight:700; color:#fff; background:#0a6cff; border-radius:18px; border:3px solid transparent; }
+  & .shell-menu>a.shell-fach b{ font-size:1.7rem; line-height:1; }
+  & .shell-menu>a.physik{ background:#7a4fd6; } & .shell-menu>a.chemie{ background:#c2650f; } & .shell-menu>a.biologie{ background:#2b8a4b; }
+  & .shell-menu>a.shell-fach[aria-current]{ border-color:currentColor; }
+  & .shell-menu>.shell-seg{ display:flex; gap:4px; padding:4px; margin-top:6px; border-radius:999px; background:rgb(128 128 128/.18); }
+  & .shell-seg button{ flex:1; padding:8px 0; border:0; border-radius:999px; background:none; color:inherit; font:inherit; font-size:.9rem; cursor:pointer; }
+  & .shell-seg button.on{ background:var(--sh); font-weight:700; }
+  & #siteNotice{ display:none!important; }
+  & .shell-note{ display:none; position:fixed; z-index:38; top:calc(72px + env(safe-area-inset-top,0px)); right:max(10px,calc(50vw - 590px)); width:42px; min-height:42px; overflow:hidden; align-items:center; border-radius:21px; border:1px solid var(--line); background:var(--sh); box-shadow:0 8px 24px rgb(0 0 0/.25); cursor:pointer; transition:width .45s cubic-bezier(.3,1.2,.4,1); }
+  & .shell-note.has{ display:flex; }
+  & .shell-note b{ flex:0 0 40px; text-align:center; font-size:1.1rem; }
+  & .shell-note span{ flex:0 0 calc(min(100vw - 20px,520px) - 52px); max-height:0; opacity:0; font-size:.92rem; line-height:1.4; transition:opacity .25s; }
+  & .shell-note.open{ width:min(100vw - 20px,520px); }
+  & .shell-note.open span{ max-height:12em; opacity:1; padding:10px 0; transition-delay:.2s; }
+  & .shell-note a{ color:inherit; font-weight:700; }
+  @media (max-width:699px){
+    & .dock-tools{ overflow:hidden; max-width:100px; transition:max-width .3s,opacity .2s,margin .3s; }
+    & body>#searchbar:has(input:focus) .dock-tools{ max-width:0; opacity:0; margin-left:-8px; pointer-events:none; }
+  }
+}
