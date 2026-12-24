@@ -66,7 +66,7 @@ html:root body:not(:has(#searchbar)) .top .toprow>.acct-link{ margin-left:0; }
 html:root body:not(:has(#searchbar)) .top .fach-wrap{ margin-right:auto; }
 html:root{
   & .top .fach-pill{ width:auto; height:36px; padding:0 14px; border-radius:999px; font-weight:600; font-size:.9rem; }
-  & .top .fach-pill>*{ display:none!important; } & .top .fach-pill::after{ content:attr(data-n) " ⌄"; }
+  & .top .fach-pill>*{ display:none!important; } & .top .fach-pill::after{ content:attr(data-n); }
   & .shell-btn{ flex:none; display:grid; place-items:center; width:40px; height:40px; padding:0; border-radius:50%; border:1px solid var(--line); background:transparent; color:inherit; cursor:pointer; font-weight:800; }
   & .shell-btn[hidden]{ display:none; }
   & .top .toprow>.shell-note{ order:96; } & .top .toprow>.shell-gear{ order:97; margin-left:auto; } & .top .toprow>.shell-more{ order:99; margin:0; }
@@ -137,7 +137,7 @@ html:root{
   & #list:not(.is-tiles)>.rule-card.newcat{ grid-column-start:1; margin-top:26px!important; }
   & .rule-card.rule-card.rule-card::after{ top:auto!important; bottom:12px!important; right:16px!important; }
   & body.has-note main{ padding-top:60px!important; }
-  & .shell-note.has{ box-shadow:0 8px 24px rgb(0 0 0/.3); border:0; background:#ffd66b; color:#1d1d1f; }
+  & .shell-note.has{ box-shadow:0 8px 24px rgb(0 0 0/.3); border:0; background:#0a6cff; color:#fff; }
   & .shell-menu[data-k="fach"]{ display:block; width:220px; }
   & .shell-menu[data-k="fach"][hidden]{ display:none; }
   & .shell-menu>a.shell-fach{ flex-direction:row; justify-content:flex-start; gap:12px; height:auto; padding:12px 14px; border:0; border-radius:14px; background:none; color:inherit; font-weight:600; }
@@ -146,7 +146,7 @@ html:root{
   & .shell-menu>a.shell-fach[aria-current]::after{ content:"✓"; margin-left:auto; }
 }
 ::view-transition-old(root){ animation:none; mix-blend-mode:normal; }
-::view-transition-new(root){ animation:shellCircle .6s ease both; mix-blend-mode:normal; }
+::view-transition-new(root){ animation:shellCircle .45s cubic-bezier(.4,0,.2,1) both; mix-blend-mode:normal; }
 @keyframes shellCircle{ from{ clip-path:circle(0 at var(--ox,100%) var(--oy,0)); } to{ clip-path:circle(160% at var(--ox,100%) var(--oy,0)); } }
 html:root header.top{ flex-direction:row!important; flex-wrap:nowrap!important; height:auto!important; min-height:0!important; }
 html:root header.top .brand{ flex:none!important; width:auto!important; text-align:left; }
@@ -161,3 +161,24 @@ html:root .top .brand:focus:not(:focus-visible), html:root .top .brand :focus:no
 @keyframes shellDrop{ from{ opacity:0; translate:0 -12px; clip-path:inset(0 0 100% 0 round 24px); } to{ opacity:1; translate:0; clip-path:inset(0 0 0 0 round 24px); } }
 @media (prefers-reduced-motion:reduce){ html:root .shell-menu{ animation:none; } }
 html:root body:not(:has(#searchbar)) header.top .acct-link{ order:3; margin-left:auto!important; } html:root body:not(:has(#searchbar)) header.top .acct-link~.shell-gear, html:root body:not(:has(#searchbar)) header.top .toprow:has(.acct-link) .shell-gear{ margin-left:0!important; }
+
+/* Info-Hinweis: Teil der Navbar */
+html:root header.top{ overflow:visible!important; }
+html:root .shell-slot{ display:contents; }
+html:root header.top .shell-note{ position:absolute; top:calc(100% + 10px); right:0; left:auto; margin:0; z-index:5; }
+html:root header.top .shell-note.open{ width:min(100%,520px); }
+html:root header.top .shell-note span{ flex-basis:calc(min(100vw - 20px,520px) - 52px); }
+html:root .shell-note.has[data-t="warn"]{ background:#d92d20; }
+html:root .shell-note.has[data-t="success"]{ background:#15803d; }
+html:root .shell-dim{ position:fixed; inset:-100px 0; z-index:38; background:rgb(90 90 95/.6); opacity:0; visibility:hidden; transition:opacity .25s,visibility .25s; touch-action:none; }
+html:root body.note-open .shell-dim{ opacity:1; visibility:visible; }
+html.shell-vt *, html.shell-vt *::before, html.shell-vt *::after{ transition:none!important; }
+@media (min-width:700px){
+  html:root .shell-slot{ display:block; flex:none; width:38px; height:38px; order:4; }
+  html:root body:not(.has-note) .shell-slot{ display:none; }
+  html:root header.top .shell-note{ top:auto; right:auto; min-height:38px; width:38px; border-radius:19px; }
+  html:root header.top .shell-note b{ flex-basis:38px; }
+  html:root header.top .shell-note.open{ top:calc(100% + 10px); right:0; width:min(100%,520px); }
+  html:root body.has-note main{ padding-top:0!important; }
+}
+html:root body.note-open .shell-up{ opacity:0; pointer-events:none; }
