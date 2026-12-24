@@ -43,7 +43,7 @@
     putAudio(k, v){ return this.run('audio', 'readwrite', s => s.put(v, k)); },
     delAudio(k){ return this.run('audio', 'readwrite', s => s.delete(k)); }
   };
-  const mine = list => list.filter(k => k.owner === (RH.user() && RH.user().username) && k.fach === FACH_ID).sort((a, b) => b.created - a.created);
+  const mine = list => list.filter(k => k.owner === (RH.user() && RH.user().username)).sort((a, b) => b.created - a.created);
   const save = k => { k.u = Date.now(); sync.queue(k); return db.put(k).catch(() => {}); };
 
   /* ================= Abgleich mit dem Konto (Worker) ================= */

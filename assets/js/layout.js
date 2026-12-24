@@ -24,7 +24,7 @@
   function applyTheme(t, save){
     root.setAttribute('data-theme', t);
     const m = document.querySelector('meta[name="theme-color"]');
-    if(m) m.setAttribute('content', t === 'dark' ? '#0F1218' : '#ffffff');
+    if(m) m.setAttribute('content', t === 'dark' ? '#000000' : '#ffffff');
     if(save){ try{ localStorage.setItem('regelheft-theme', t); }catch(e){} }
     paintThemeBtn();
   }
@@ -50,7 +50,8 @@
   if(host){
     const wrap = document.createElement('div'); wrap.className = 'top-actions';
     const tb = document.createElement('button'); tb.type = 'button'; tb.className = 'theme-btn'; tb.id = 'themeBtn';
-    tb.onclick = () => { const m = nextMode(savedMode()); setMode(m); if(RH.toast) RH.toast('Darstellung: ' + MODES[m].name); };
+    tb.onclick = () => setMode(nextMode(savedMode()));
+    tb.setTheme = setMode;
     const hb = document.createElement('button'); hb.type = 'button'; hb.className = 'heft-btn'; hb.id = 'heftBtn';
     hb.onclick = () => applyHeft(heftNow() === 'on' ? 'off' : 'on', true);
     host.parentNode.insertBefore(wrap, host); wrap.appendChild(hb); wrap.appendChild(tb); wrap.appendChild(host);

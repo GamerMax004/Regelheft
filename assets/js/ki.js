@@ -174,7 +174,7 @@
     const wait = c.add('<div class="ai-load">' + LOGO + '<span class="ai-shimmer">Die KI schaut sich die Aufgabe an …</span></div>', 'muted');
     try{
       if(AI_CONFIG.proxyUrl.includes('DEIN-PROXY')) throw new Error('Die KI ist noch nicht eingerichtet (proxyUrl fehlt im Code).');
-      const j = await api('/api/ai', {body:{image:c.image, thumb:c.thumb, chatId:c.cid, fach:FACH_ID, messages:c.msgs, rules:RULES.map(x => ({id:x.id, title:x.title, category:x.category, hint:(x.plain || x.excerpt || '').replace(/\s+/g,' ').slice(0,100)}))}});
+      const j = await api('/api/ai', {body:{image:c.image, thumb:c.thumb, chatId:c.cid, fach:'auto', messages:c.msgs, rules:ALL.map(x => ({id:x.id, title:x.title, category:x.category, hint:(x.plain || x.excerpt || '').replace(/\s+/g,' ').slice(0,60)}))}});
       wait.remove(); show(c, j); setTokens(j.tokens);
     }catch(e){
       wait.remove();
