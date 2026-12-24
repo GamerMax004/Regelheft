@@ -154,14 +154,4 @@
     return origRemove.call(this);
   };
 
-  /* Nach-oben-Knopf: nur auf der Startseite mit langer Liste, erst nach langem Scrollen */
-  ready(function(){
-    if(!document.getElementById('list')) return;
-    var b = document.createElement('button'); b.type = 'button'; b.className = 'to-top'; b.setAttribute('aria-label', 'Nach oben');
-    b.innerHTML = '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 19V5M6 11l6-6 6 6"/></svg>';
-    document.body.appendChild(b);
-    var tick = false;
-    addEventListener('scroll', function(){ if(tick) return; tick = true; requestAnimationFrame(function(){ tick = false; b.classList.toggle('show', scrollY > 900); }); }, { passive: true });
-    b.addEventListener('click', function(){ buzz(6); window.scrollTo({ top: 0, behavior: reduce() ? 'auto' : 'smooth' }); });
-  });
 })();

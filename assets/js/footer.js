@@ -27,7 +27,7 @@ const FOOTER = {
     // Weitere Links: { label: "Meine Kurse", href: "kurse.html" }  ·  { label: "Aktuelles", href: "index.html?news=1" }
   ],
 
-  backToTop: true,                             // Knopf „Nach oben“
+  backToTop: false,                             // Knopf „Nach oben“
   copyright: "Alle Inhalte und Darstellungen sind urheberrechtlich geschützt.",   // Text unten links
   madeIn: ""                                  // leer lassen = ausblenden
 };
