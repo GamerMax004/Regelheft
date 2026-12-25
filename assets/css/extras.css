@@ -6,7 +6,7 @@
 .x-inner h2{ font-size:.95rem; margin:0 0 8px; }
 .x-home.edit .x-card{ touch-action:none; cursor:grab; } .x-home.edit .x-inner{ pointer-events:none; outline:2px dashed #0a6cff; }
 .x-card.drag{ z-index:5; opacity:.85; }
-.x-ctl{ position:absolute; top:-6px; right:-6px; display:flex; gap:4px; } .x-ctl .x-btn{ min-height:32px; padding:4px 11px; background:var(--ink,#111); color:var(--surface,#fff); }
+.x-ctl{ position:absolute; top:-6px; right:-6px; display:flex; gap:4px; } .x-ctl .x-btn.ghost{ min-height:32px; padding:4px 11px; background:var(--ink,#111); color:var(--surface,#fff); }
 .x-back{ margin:8px 0; } .x-dlg select{ font:inherit; padding:10px; width:100%; }
 .x-head,.x-row{ display:flex; gap:8px; align-items:center; flex-wrap:wrap; } .x-head{ margin-bottom:12px; }
 .x-row>p,.x-row>.x-btn.ghost:first-child{ flex:1; }

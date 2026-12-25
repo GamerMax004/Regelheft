@@ -1,6 +1,6 @@
 /* Startseite (anpassbar), Heute wiederholen, Klassenarbeit, Tour, Hilfe, Feedback, Fehler melden, Teilen */
 (function(){
-const RH=window.RH||{}, $=s=>document.querySelector(s);
+const $=s=>document.querySelector(s);
 const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=null)e.textContent=x;return e};
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('rh-'+k))??d}catch(e){return d}}, set=(k,v)=>{try{localStorage.setItem('rh-'+k,JSON.stringify(v))}catch(e){}};
 const user=()=>RH.user&&RH.user(), day=(d=new Date())=>d.toLocaleDateString('sv-SE'), toast=t=>RH.toast&&RH.toast(t);
@@ -28,7 +28,7 @@ RH.help=()=>{const {d,box}=dialog('Hilfe');
   box.append(btn('Tour ansehen',()=>{d.close();$('.x-home')?tour():location.href='index.html?tour=1'}),btn('Problem oder Feedback senden',()=>{d.close();report('feedback')},'ghost'))};
 
 /* ---------- Startseite: leer, Widgets frei platzierbar ---------- */
-const main=$('#main');
+const main=$('#main'), list=$('#list'), rules=window.RULES||[];
 if(list&&main&&rules.length&&typeof openDetail==='function'){
   const byId=id=>rules.find(r=>r.id===id), cats=[...new Set(rules.map(r=>r.category))];
   const home=E('section','x-home'), grid=E('div','x-grid'), bar=E('div','x-bar'), back=btn('← Startseite',()=>{view=null;sync()},'ghost x-back');
@@ -106,7 +106,7 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
 }
 
 /* ---------- Tour einmal pro Konto, Feedback alle 4 Wochen ---------- */
-let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>60)return clearInterval(wait);if(!u||$('dialog[open], .overlay.open'))return;clearInterval(wait);
+let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>240)return clearInterval(wait);if(!u||$('dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(wait);
   if(!u.tourDone&&!get('tour-'+u.username,0))return tour();
   const last=get('fb',0);if(!last)set('fb',Date.now());else if($('.x-home')&&Date.now()-last>28*864e5){set('fb',Date.now());report('feedback')}},500);
 
