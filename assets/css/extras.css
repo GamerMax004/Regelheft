@@ -22,3 +22,15 @@
 .x-tour{ margin-bottom:24px; } .x-tour::backdrop{ background:rgb(0 0 0/.3); }
 .x-mark{ outline:4px solid #0a6cff!important; outline-offset:4px; border-radius:16px; }
 .x-tools{ margin-top:24px; } .x-admin{ margin:16px; }
+/* verschiebbare Leisten */
+body.x-editing header.top, body.x-editing #searchbar, body.x-editing [data-ui]{ touch-action:none; cursor:grab; outline:2px dashed #0a6cff; outline-offset:2px; }
+body.x-editing #searchbar input{ pointer-events:none; }
+html:root body>#searchbar.x-float{ position:fixed!important; right:auto!important; bottom:auto!important; transform:none!important; margin:0!important; z-index:45; box-sizing:border-box; width:min(calc(100vw - 12px),640px)!important; display:flex!important; align-items:center; gap:6px; padding:6px!important; border-radius:28px; background:var(--surface); box-shadow:0 8px 28px rgb(0 0 0/.25); }
+html:root #searchbar.x-float .searchwrap{ flex:1; min-width:0; }
+html:root #searchbar.x-float .dock-tools{ display:flex; gap:6px; position:static; }
+html:root .dock-tools>.shell-btn, html:root .toprow>:is(.layout-btn,.filter-btn){ flex:none; position:relative; width:40px; height:40px; min-width:40px; margin:0; }
+html:root.x-nav-bottom header.top{ position:fixed!important; top:auto!important; bottom:calc(8px + env(safe-area-inset-bottom,0px))!important; left:8px; right:8px; }
+html:root.x-nav-bottom header.top :is(.shell-note,.shell-note.open,.shell-drop){ top:auto; bottom:calc(100% + 10px); }
+html:root.x-nav-bottom .shell-menu{ top:auto!important; bottom:84px!important; }
+@media (max-width:699px){ html:root.x-nav-bottom header.top{ bottom:calc(92px + env(safe-area-inset-bottom,0px))!important; } }
+html:root header.top .toprow>:is(.layout-btn,.filter-btn) svg{ width:20px; height:20px; }

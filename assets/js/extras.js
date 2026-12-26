@@ -17,9 +17,22 @@ function report(kind,rule){
     try{await RH.api('/api/feedback',{body:{kind,rule:rule||'',rating,text:t.value}});d.close();toast('Danke, ist angekommen.')}catch(e){toast(e.message||'Das hat nicht geklappt.')}}));
 }
 function tour(){
-  const steps=[['#searchbar','Hier suchst du nach Regeln, Formeln und Stichwörtern.'],['.x-grid','Deine Startseite ist leer und gehört dir. Halte lange auf eine freie Stelle, um Widgets hinzuzufügen und zu verschieben.'],['.shell-gear','Hier stellst du Hell/Dunkel und den Heft-Look ein.'],['.shell-more','Hier findest du KI-Hilfe, Kurse, Glossar, dein Konto und die Hilfe.']].filter(s=>$(s[0])&&$(s[0]).offsetParent!==null);
+  const steps=[
+    [null,'Willkommen im Regelheft! Diese kurze Führung zeigt dir alles. Du kannst sie jederzeit überspringen.'],
+    ['.brand','Hier wechselst du das Fach: Mathe, Physik, Chemie oder Biologie.'],
+    ['#searchbar .searchwrap','Hier suchst du nach Regeln, Formeln und Stichwörtern.'],
+    ['#layoutBtn','Hier änderst du, wie die Regeln dargestellt werden.'],
+    ['#filterBtn','Mit dem Filter zeigst du nur bestimmte Themen.'],
+    ['.shell-gear','Hier stellst du Hell/Dunkel und den Heft-Look ein.'],
+    ['.shell-more','Im Menü findest du KI-Hilfe, Kurse, Glossar, dein Konto und die Hilfe.'],
+    ['.rule-card','Tippe auf eine Regel, um sie zu öffnen. Unten in der Regel kannst du den Link teilen oder einen Fehler melden. Der Stern merkt sie vor.'],
+    [null,'Widgets: Wähle im Menü „Startseite bearbeiten“ und tippe auf „+ Widget“. Es gibt Weiterlernen, Heute wiederholen, Klassenarbeit, Themen, einzelne Regeln und mehr.'],
+    [null,'Im Bearbeiten-Modus ziehst du Widgets an ihren Platz. ⤡ ändert die Größe, − entfernt sie.'],
+    [null,'Dort kannst du auch alles andere verschieben: die Suchleiste an jede Stelle, die obere Leiste nach unten und die Knöpfe zwischen den beiden Leisten.'],
+    [null,'Fertig! Die Führung findest du jederzeit unter Menü → Hilfe.']
+  ].filter(s=>!s[0]||($(s[0])&&$(s[0]).offsetParent!==null||s[0]==='#searchbar .searchwrap'));
   let i=0,cur;const card=E('dialog','x-dlg x-tour');document.body.append(card);card.onclose=()=>{cur&&cur.classList.remove('x-mark');card.remove();const u=user();if(u){set('tour-'+u.username,1);RH.api('/api/tour',{body:{}}).catch(()=>{})}};
-  const show=()=>{cur&&cur.classList.remove('x-mark');if(i>=steps.length)return card.close();cur=$(steps[i][0]);cur.classList.add('x-mark');cur.scrollIntoView({block:'nearest'});
+  const show=()=>{cur&&cur.classList.remove('x-mark');if(i>=steps.length)return card.close();cur=steps[i][0]&&$(steps[i][0]);if(cur){cur.classList.add('x-mark');cur.scrollIntoView({block:'nearest'})}
     const row=E('div','x-row');row.append(btn('Überspringen',()=>card.close(),'ghost'),btn(i<steps.length-1?'Weiter':'Fertig',()=>{i++;show()}));card.replaceChildren(E('p','',(i+1)+'/'+steps.length+' · '+steps[i][1]),row)};
   if(steps.length){card.showModal();show()}
 }
@@ -31,9 +44,9 @@ RH.help=()=>{const {d,box}=dialog('Hilfe');
 const main=$('#main'), list=$('#list'), rules=window.RULES||[];
 if(list&&main&&rules.length&&typeof openDetail==='function'){
   const byId=id=>rules.find(r=>r.id===id), cats=[...new Set(rules.map(r=>r.category))];
-  const home=E('section','x-home'), grid=E('div','x-grid'), bar=E('div','x-bar'), back=btn('← Startseite',()=>{view=null;sync()},'ghost x-back');
-  home.append(bar,grid);list.before(back,home);
-  let edit=false, view=null;
+  const home=E('section','x-home'), grid=E('div','x-grid'), bar=E('div','x-bar');
+  home.append(bar,grid);list.before(home);
+  let edit=false;
   const cols=()=>innerWidth<700?2:6, ROW=90, key=()=>'w-'+cols()+'-'+fach;
   const load=()=>get(key(),[]), save=a=>set(key(),a);
   const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
@@ -57,7 +70,7 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
     box.append(btn('Plan erstellen',()=>{const sel=checks.filter(c=>c.checked).map(c=>c.value);if(!date.value||date.value<day()||!sel.length)return toast('Wähle ein Datum und mindestens ein Thema.');
       set('exam-'+fach,{date:date.value,ids:rules.filter(r=>sel.includes(r.category)).map(r=>r.id),done:[]});d.close();draw()}));
   }
-  const open=c=>{view=c;sync();if(c!=='*')$('.rule-card[data-id="'+rules.find(r=>r.category===c).id+'"]')?.scrollIntoView({block:'center'})};
+  const open=c=>{$('.rule-card[data-id="'+rules.find(r=>r.category===c).id+'"]')?.scrollIntoView({block:'center'})};
   const link=r=>btn(r.title,()=>openDetail(r.id),'ghost');
   const page=(l,u)=>({name:l,size:[1,1],draw:el=>el.append(btn('Öffnen',()=>location.href=u))});
   const W={
@@ -70,7 +83,6 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
       el.append(btn('Neu planen',examSetup,'ghost'))}},
     theme:{name:'Thema',size:[1,2],pick:()=>cats.map(c=>[c,c]),draw:(el,c)=>el.append(btn(c,()=>open(c)))},
     rule:{name:'Einzelne Regel',size:[1,2],pick:()=>rules.map(r=>[r.id,r.title]),draw:(el,id)=>byId(id)&&el.append(link(byId(id)))},
-    all:{name:'Alle Regeln',size:[1,1],draw:el=>el.append(btn('Anzeigen',()=>open('*')))},
     ki:page('KI-Hilfe','ki.html'), kurse:page('Kurse','kurse.html'), glossar:page('Glossar','glossar.html')
   };
   function add(type,arg){const a=load(),[w,h]=W[type].size,n={id:Date.now(),type,arg,x:0,y:0,w:Math.min(w,cols()),h};
@@ -84,26 +96,65 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
     card.onpointerup=card.onpointercancel=()=>{card.onpointermove=card.onpointerup=card.onpointercancel=null;const a=load(),me=a.find(o=>o.id===w.id);
       me.x=Math.max(0,Math.min(cols()-me.w,Math.round(me.x+dx/(grid.clientWidth/cols()))));me.y=Math.max(0,Math.round(me.y+dy/ROW));settle(a,me);save(a);draw()}}}
   function draw(){
-    const a=load();grid.replaceChildren();home.classList.toggle('edit',edit);
-    bar.replaceChildren();if(edit)bar.append(btn('+ Widget',gallery),btn('Fertig',()=>{edit=false;draw()},'ghost'));
+    const a=load();grid.replaceChildren();home.classList.toggle('edit',edit);document.body.classList.toggle('x-editing',edit);
+    bar.replaceChildren();if(edit)bar.append(btn('+ Widget',gallery),btn('Fertig',()=>{edit=false;draw()},'ghost'),btn('Leisten zurücksetzen',()=>RH.resetUI&&RH.resetUI(),'ghost'));
     a.filter(w=>W[w.type]).forEach(w=>{const def=W[w.type],card=E('div','x-card'),body=E('div','x-col');
       card.style.cssText='left:'+w.x*100/cols()+'%;top:'+w.y*ROW+'px;width:'+w.w*100/cols()+'%;height:'+w.h*ROW+'px';
       const inner=E('div','x-inner');inner.append(E('h2','',w.type==='theme'||w.type==='rule'?def.name:def.name),body);def.draw(body,w.arg);card.append(inner);
       if(edit){const c=E('div','x-ctl');c.append(btn('−',()=>{save(load().filter(o=>o.id!==w.id));draw()},'ghost'),btn('⤡',()=>{const s=load(),me=s.find(o=>o.id===w.id);const sizes=[[1,1],[1,2],[2,2],[2,4]],i=sizes.findIndex(z=>z[0]===me.w&&z[1]===me.h),[nw,nh]=sizes[(i+1)%4];me.w=Math.min(nw,cols());me.h=nh;me.x=Math.min(me.x,cols()-me.w);settle(s,me);save(s);draw()},'ghost'));card.append(c)}
       drag(card,w);grid.append(card)});
-    grid.style.height=Math.max(innerHeight-170,(Math.max(0,...a.map(w=>w.y+w.h))+(edit?3:0))*ROW)+'px';
+    grid.style.height=(Math.max(0,...a.map(w=>w.y+w.h))+(edit?3:0))*ROW+'px';
   }
-  // Suche, Filter oder ein geöffnetes Thema zeigen die Liste, sonst bleibt die Seite leer
-  const sync=()=>{const i=$('#searchbar input'),busy=!!(i&&i.value.trim())||list.querySelectorAll('.rule-card').length<rules.length, showList=busy||!!view;
-    if(showList)edit=false;home.hidden=showList;back.hidden=!view||busy;list.classList.toggle('x-hide',!showList);main.classList.toggle('x-empty',!showList)};
-  RH.edit=()=>{view=null;edit=true;sync();draw();scrollTo(0,0)};
+  const sync=()=>{const i=$('#searchbar input');home.hidden=!!(i&&i.value.trim())};
+  RH.edit=()=>{edit=true;sync();draw();scrollTo(0,0)};
   let press,px,py;const stop=()=>clearTimeout(press);
-  grid.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;if(!edit&&!e.target.closest('button'))press=setTimeout(RH.edit,550)});
-  grid.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)stop()});['pointerup','pointercancel'].forEach(t=>grid.addEventListener(t,stop));
+  main.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;if(!edit&&!e.target.closest('button,a,input,.rule-card,.x-inner'))press=setTimeout(RH.edit,550)});
+  main.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)stop()});['pointerup','pointercancel'].forEach(t=>main.addEventListener(t,stop));
   grid.oncontextmenu=e=>e.preventDefault();
   new MutationObserver(sync).observe(list,{childList:true});document.addEventListener('input',()=>setTimeout(sync,200));addEventListener('resize',draw);
   draw();sync();if(/[?&]edit=1/.test(location.search))RH.edit();
 }
+
+/* ---------- Leisten und Knöpfe verschieben (im Bearbeiten-Modus) ---------- */
+addEventListener('load',function(){
+  const nav=$('header.top'), row=$('header.top .toprow'), sb=$('#searchbar'), dock=$('#searchbar .dock-tools');
+  if(!nav||!row||!sb||!dock)return;
+  const IDS={tiles:'#layoutBtn',filter:'#filterBtn',gear:'.shell-gear',menu:'.shell-more'}, bars={nav:row,dock};
+  const home=sb.parentNode, mark=document.createComment('suche');home.insertBefore(mark,sb);
+  const els={};Object.entries(IDS).forEach(([k,s])=>{const e=$(s);if(e){e.dataset.ui=k;els[k]=e}});
+  const start={nav:[...row.querySelectorAll(':scope>[data-ui]')].map(e=>e.dataset.ui),dock:[...dock.querySelectorAll(':scope>[data-ui]')].map(e=>e.dataset.ui)};
+  const key=()=>'ui-'+(innerWidth<700?'n':'w'), load=()=>get(key(),{}), editing=()=>document.body.classList.contains('x-editing');
+  const clamp=(v,max)=>Math.max(6,Math.min(v,max-6));
+  function apply(){
+    const s=load(), b=s.btns||start;
+    Object.keys(bars).forEach(n=>b[n].forEach(k=>els[k]&&bars[n].append(els[k])));
+    document.documentElement.classList.toggle('x-nav-bottom',!!s.bottom);
+    if(s.pos){if(sb.parentNode!==document.body)document.body.append(sb);sb.classList.add('x-float');
+      sb.style.setProperty('left',clamp(s.pos[0]*innerWidth,innerWidth-sb.offsetWidth)+'px','important');sb.style.setProperty('top',clamp(s.pos[1]*innerHeight,innerHeight-sb.offsetHeight)+'px','important');}
+    else{sb.classList.remove('x-float');sb.style.left=sb.style.top='';mark.parentNode.insertBefore(sb,mark.nextSibling)}
+  }
+  RH.resetUI=()=>{set(key(),{});apply()};
+  document.addEventListener('click',e=>{if(editing()&&e.target.closest('header.top,#searchbar')){e.preventDefault();e.stopPropagation()}},true);
+  document.addEventListener('pointerdown',e=>{
+    if(!editing())return;
+    const b=e.target.closest('[data-ui]'), el=b||(e.target.closest('#searchbar')?sb:e.target.closest('header.top')?nav:null);if(!el)return;
+    e.preventDefault();e.stopPropagation();
+    const r=el.getBoundingClientRect(), sx=e.clientX, sy=e.clientY;
+    const move=m=>{el.style.translate=(m.clientX-sx)+'px '+(m.clientY-sy)+'px'};
+    const up=u=>{removeEventListener('pointermove',move);removeEventListener('pointerup',up);removeEventListener('pointercancel',up);el.style.translate='';
+      if(u.type==='pointercancel'||Math.hypot(u.clientX-sx,u.clientY-sy)<8)return;
+      const s=load();
+      if(b){el.style.pointerEvents='none';const t=document.elementFromPoint(u.clientX,u.clientY);el.style.pointerEvents='';
+        const to=t&&(t.closest('#searchbar')?'dock':t.closest('header.top')?'nav':null);if(!to)return toast('Lege den Knopf auf eine der beiden Leisten.');
+        const btns=JSON.parse(JSON.stringify(s.btns||start));Object.values(btns).forEach(a=>{const i=a.indexOf(el.dataset.ui);if(i>=0)a.splice(i,1)});
+        const i=btns[to].findIndex(k=>{const q=els[k].getBoundingClientRect();return u.clientX<q.x+q.width/2});btns[to].splice(i<0?btns[to].length:i,0,el.dataset.ui);s.btns=btns}
+      else if(el===sb)s.pos=[(r.x+u.clientX-sx)/innerWidth,(r.y+u.clientY-sy)/innerHeight];
+      else s.bottom=u.clientY>innerHeight/2;
+      set(key(),s);apply()};
+    addEventListener('pointermove',move);addEventListener('pointerup',up);addEventListener('pointercancel',up);
+  },true);
+  addEventListener('resize',apply);apply();
+});
 
 /* ---------- Tour einmal pro Konto, Feedback alle 4 Wochen ---------- */
 let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>240)return clearInterval(wait);if(!u||$('dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(wait);
