@@ -27,7 +27,7 @@ function tour(){
     ['.shell-more','Im Menü findest du KI-Hilfe, Kurse, Glossar, dein Konto und die Hilfe.'],
     ['.rule-card','Tippe auf eine Regel, um sie zu öffnen. Unten in der Regel kannst du den Link teilen oder einen Fehler melden. Der Stern merkt sie vor.'],
     [null,'Widgets: Wähle im Menü „Startseite bearbeiten“ und tippe auf „+ Widget“. Es gibt Weiterlernen, Heute wiederholen, Klassenarbeit, Themen, einzelne Regeln und mehr.'],
-    [null,'Im Bearbeiten-Modus ziehst du Widgets an ihren Platz. ⤡ ändert die Größe, − entfernt sie.'],
+    [null,'Im Bearbeiten-Modus ziehst du Widgets an ihren Platz. Zieh an der Ecke unten rechts, um die Größe zu ändern, − entfernt sie.'],
     [null,'Dort kannst du auch alles andere verschieben: die Suchleiste an jede Stelle, die obere Leiste nach unten und die Knöpfe zwischen den beiden Leisten.'],
     [null,'Fertig! Die Führung findest du jederzeit unter Menü → Hilfe.']
   ].filter(s=>!s[0]||($(s[0])&&$(s[0]).offsetParent!==null||s[0]==='#searchbar .searchwrap'));
@@ -71,44 +71,60 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
       set('exam-'+fach,{date:date.value,ids:rules.filter(r=>sel.includes(r.category)).map(r=>r.id),done:[]});d.close();draw()}));
   }
   const open=c=>{$('.rule-card[data-id="'+rules.find(r=>r.category===c).id+'"]')?.scrollIntoView({block:'center'})};
-  const link=r=>btn(r.title,()=>openDetail(r.id),'ghost');
-  const page=(l,u)=>({name:l,size:[1,1],draw:el=>el.append(btn('Öffnen',()=>location.href=u))});
+  const link=r=>btn(r.title,()=>openDetail(r.id),'x-item');
+  const text=(el,big,sub)=>el.append(E('b','x-big',big),E('p','x-sub',sub));
+  const page=(n,u,sub)=>({name:n,size:[1,1],go:()=>location.href=u,draw:el=>text(el,n,sub)});
+  const examNow=()=>{const x=get('exam-'+fach,null);return x&&x.date>=day()?x:null};
   const W={
-    recent:{name:'Weiterlernen',size:[2,3],draw:el=>{const r=get('recent-'+fach,[]).map(byId).filter(Boolean);r.length?r.forEach(x=>el.append(link(x))):el.append(E('p','x-sub','Noch keine Regel geöffnet.'))}},
-    today:{name:'Heute wiederholen',size:[1,2],draw:el=>el.append(E('p','x-sub',get('done','')===day()?'Erledigt':'5 Karten'),btn('Starten',review))},
-    exam:{name:'Klassenarbeit',size:[2,3],draw:el=>{const x=get('exam-'+fach,null);if(!x||x.date<day())return el.append(btn('Arbeit planen',examSetup));
-      const n=Math.round((new Date(x.date)-new Date(day()))/864e5), rest=x.ids.filter(i=>!x.done.includes(i));
-      el.append(E('p','x-sub',(n?'Noch '+n+(n>1?' Tage':' Tag'):'Heute')+' · '+(x.ids.length-rest.length)+'/'+x.ids.length));
-      rest.slice(0,Math.ceil(rest.length/Math.max(1,n))).map(byId).filter(Boolean).forEach(r=>{const row=E('div','x-row');row.append(link(r),btn('✓',()=>{x.done.push(r.id);set('exam-'+fach,x);draw()}));el.append(row)});
-      el.append(btn('Neu planen',examSetup,'ghost'))}},
-    theme:{name:'Thema',size:[1,2],pick:()=>cats.map(c=>[c,c]),draw:(el,c)=>el.append(btn(c,()=>open(c)))},
-    rule:{name:'Einzelne Regel',size:[1,2],pick:()=>rules.map(r=>[r.id,r.title]),draw:(el,id)=>byId(id)&&el.append(link(byId(id)))},
-    ki:page('KI-Hilfe','ki.html'), kurse:page('Kurse','kurse.html'), glossar:page('Glossar','glossar.html')
+    recent:{name:'Weiterlernen',size:[2,3],draw:el=>{const r=get('recent-'+fach,[]).map(byId).filter(Boolean);r.length?r.forEach(x=>el.append(link(x))):text(el,'Los geht’s','Geöffnete Regeln erscheinen hier.')}},
+    today:{name:'Heute wiederholen',size:[1,2],go:review,draw:el=>get('done','')===day()?text(el,'✓','Für heute erledigt'):text(el,'5','Karten warten')},
+    exam:{name:'Klassenarbeit',size:[2,3],go:()=>examNow()||examSetup(),draw:el=>{const x=examNow();if(!x)return text(el,'Planen','Datum und Themen wählen');
+      const n=Math.round((new Date(x.date)-new Date(day()))/864e5), rest=x.ids.filter(i=>!x.done.includes(i)), pr=E('progress');
+      text(el,n?n+(n>1?' Tage':' Tag'):'Heute',(x.ids.length-rest.length)+' von '+x.ids.length+' Regeln geschafft');pr.max=x.ids.length||1;pr.value=x.ids.length-rest.length;el.append(pr);
+      rest.slice(0,Math.ceil(rest.length/Math.max(1,n))).map(byId).filter(Boolean).forEach(r=>{const row=E('div','x-line');row.append(link(r),btn('✓',()=>{x.done.push(r.id);set('exam-'+fach,x);draw()},'x-done'));el.append(row)});
+      el.append(btn('Neu planen',examSetup,'x-item x-again'))}},
+    theme:{name:'Thema',size:[1,2],pick:()=>cats.map(c=>[c,c]),go:c=>open(c),draw:(el,c)=>text(el,c,rules.filter(r=>r.category===c).length+' Regeln')},
+    rule:{name:'Regel',size:[1,2],pick:()=>rules.map(r=>[r.id,r.title]),go:id=>openDetail(id),draw:(el,id)=>{const r=byId(id);r&&text(el,r.title,String(r.plain||r.excerpt||'').slice(0,300))}},
+    ki:page('KI-Hilfe','ki.html','Frag zu deiner Aufgabe'), kurse:page('Kurse','kurse.html','Üben und testen'), glossar:page('Glossar','glossar.html','Begriffe nachschlagen')
   };
   function add(type,arg){const a=load(),[w,h]=W[type].size,n={id:Date.now(),type,arg,x:0,y:0,w:Math.min(w,cols()),h};
     outer:for(let y=0;;y++)for(let x=0;x<=cols()-n.w;x++){n.x=x;n.y=y;if(!a.some(o=>hit(o,n)))break outer}
     a.push(n);save(a);draw()}
   function gallery(){const {d,box}=dialog('Widget hinzufügen');
     Object.entries(W).forEach(([t,w])=>box.append(btn(w.name,()=>{if(!w.pick){add(t);return d.close()}const s=E('select');s.append(new Option('Bitte wählen …',''));w.pick().forEach(([v,l])=>s.append(new Option(l,v)));s.onchange=()=>{add(t,s.value);d.close()};box.replaceChildren(s)},'ghost')))}
-  function drag(card,w){card.onpointerdown=e=>{if(!edit||e.target.closest('.x-ctl'))return;e.preventDefault();card.setPointerCapture(e.pointerId);card.classList.add('drag');
-    const sx=e.clientX,sy=e.clientY+scrollY;let dx=0,dy=0;
-    card.onpointermove=m=>{dx=m.clientX-sx;dy=m.clientY+scrollY-sy;card.style.transform='translate('+dx+'px,'+dy+'px)';if(m.clientY>innerHeight-110)scrollBy(0,12);else if(m.clientY<110)scrollBy(0,-12)};
-    card.onpointerup=card.onpointercancel=()=>{card.onpointermove=card.onpointerup=card.onpointercancel=null;const a=load(),me=a.find(o=>o.id===w.id);
-      me.x=Math.max(0,Math.min(cols()-me.w,Math.round(me.x+dx/(grid.clientWidth/cols()))));me.y=Math.max(0,Math.round(me.y+dy/ROW));settle(a,me);save(a);draw()}}}
+  let busy=false;
+  const place=(card,w)=>Object.assign(card.style,{left:w.x*100/cols()+'%',top:w.y*ROW+'px',width:w.w*100/cols()+'%',height:w.h*ROW+'px'});
+  const fit=a=>grid.style.height=(Math.max(0,...a.map(w=>w.y+w.h))+(edit?3:0))*ROW+'px';
+  const clamp=(v,a,b)=>Math.max(a,Math.min(b,v));
+  function gesture(card,w){card.onpointerdown=e=>{if(!edit||busy||e.target.closest('.x-del'))return;e.preventDefault();card.setPointerCapture(e.pointerId);
+    const size=!!e.target.closest('.x-grip'), col=grid.clientWidth/cols(), sx=e.clientX, sy=e.clientY+scrollY, W0=w.w*col, H0=w.h*ROW;
+    const ghost=E('div','x-ghost');grid.prepend(ghost);busy=true;card.classList.add(size?'sizing':'drag');let next=load();
+    const move=m=>{const dx=m.clientX-sx, dy=m.clientY+scrollY-sy;next=load();const me=next.find(o=>o.id===w.id);
+      if(size){const pw=clamp(W0+dx,col*.7,(cols()-w.x)*col+24), ph=clamp(H0+dy,ROW*.7,ROW*6+24);card.style.width=pw+'px';card.style.height=ph+'px';
+        me.w=clamp(Math.round(pw/col),1,cols()-me.x);me.h=clamp(Math.round(ph/ROW),1,6)}
+      else{card.style.translate=dx+'px '+dy+'px';me.x=clamp(Math.round(me.x+dx/col),0,cols()-me.w);me.y=Math.max(0,Math.round(me.y+dy/ROW))}
+      settle(next,me);place(ghost,me);next.forEach(o=>{const c=grid.querySelector('[data-wid="'+o.id+'"]');if(c&&o.id!==w.id)place(c,o)});fit(next);
+      if(m.clientY>innerHeight-110)scrollBy(0,12);else if(m.clientY<110)scrollBy(0,-12)};
+    const up=()=>{card.onpointermove=card.onpointerup=card.onpointercancel=null;busy=false;ghost.remove();card.classList.remove('drag','sizing');
+      const me=next.find(o=>o.id===w.id);Object.assign(w,me);
+      const r=card.getBoundingClientRect(), g=grid.getBoundingClientRect();card.style.transition='none';card.style.translate='';
+      Object.assign(card.style,{left:r.left-g.left+'px',top:r.top-g.top+'px'});card.offsetWidth;card.style.transition='';place(card,me);save(next);fit(next)};
+    card.onpointermove=move;card.onpointerup=card.onpointercancel=up}}
   function draw(){
-    const a=load();grid.replaceChildren();home.classList.toggle('edit',edit);document.body.classList.toggle('x-editing',edit);
+    if(busy)return;const a=load();grid.replaceChildren();home.classList.toggle('edit',edit);document.body.classList.toggle('x-editing',edit);
     bar.replaceChildren();if(edit)bar.append(btn('+ Widget',gallery),btn('Fertig',()=>{edit=false;draw()},'ghost'),btn('Leisten zurücksetzen',()=>RH.resetUI&&RH.resetUI(),'ghost'));
-    a.filter(w=>W[w.type]).forEach(w=>{const def=W[w.type],card=E('div','x-card'),body=E('div','x-col');
-      card.style.cssText='left:'+w.x*100/cols()+'%;top:'+w.y*ROW+'px;width:'+w.w*100/cols()+'%;height:'+w.h*ROW+'px';
-      const inner=E('div','x-inner');inner.append(E('h2','',w.type==='theme'||w.type==='rule'?def.name:def.name),body);def.draw(body,w.arg);card.append(inner);
-      if(edit){const c=E('div','x-ctl');c.append(btn('−',()=>{save(load().filter(o=>o.id!==w.id));draw()},'ghost'),btn('⤡',()=>{const s=load(),me=s.find(o=>o.id===w.id);const sizes=[[1,1],[1,2],[2,2],[2,4]],i=sizes.findIndex(z=>z[0]===me.w&&z[1]===me.h),[nw,nh]=sizes[(i+1)%4];me.w=Math.min(nw,cols());me.h=nh;me.x=Math.min(me.x,cols()-me.w);settle(s,me);save(s);draw()},'ghost'));card.append(c)}
-      drag(card,w);grid.append(card)});
-    grid.style.height=(Math.max(0,...a.map(w=>w.y+w.h))+(edit?3:0))*ROW+'px';
+    a.filter(w=>W[w.type]).forEach(w=>{const def=W[w.type],card=E('div','x-card'),inner=E('div','x-inner x-'+w.type),body=E('div','x-col');
+      card.dataset.wid=w.id;place(card,w);inner.append(E('h2','',def.name),body);def.draw(body,w.arg);card.append(inner);
+      if(def.go){inner.classList.add('x-tap');inner.tabIndex=0;inner.setAttribute('role','button');
+        const go=e=>{if(!edit&&!e.target.closest('button'))def.go(w.arg)};inner.onclick=go;inner.onkeydown=e=>{if(e.key==='Enter')go(e)}}
+      if(edit){const del=btn('−',()=>{save(load().filter(o=>o.id!==w.id));draw()},'x-del'),grip=E('div','x-grip');del.setAttribute('aria-label','Entfernen');grip.title='Größe ziehen';card.append(del,grip)}
+      gesture(card,w);grid.append(card)});
+    fit(a);
   }
   const sync=()=>{const i=$('#searchbar input');home.hidden=!!(i&&i.value.trim())};
   RH.edit=()=>{edit=true;sync();draw();scrollTo(0,0)};
   let press,px,py;const stop=()=>clearTimeout(press);
-  main.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;if(!edit&&!e.target.closest('button,a,input,.rule-card,.x-inner'))press=setTimeout(RH.edit,550)});
+  main.addEventListener('pointerdown',e=>{px=e.clientX;py=e.clientY;if(!edit&&!e.target.closest('button,a,input,.rule-card'))press=setTimeout(RH.edit,550)});
   main.addEventListener('pointermove',e=>{if(Math.hypot(e.clientX-px,e.clientY-py)>10)stop()});['pointerup','pointercancel'].forEach(t=>main.addEventListener(t,stop));
   grid.oncontextmenu=e=>e.preventDefault();
   new MutationObserver(sync).observe(list,{childList:true});document.addEventListener('input',()=>setTimeout(sync,200));addEventListener('resize',draw);
