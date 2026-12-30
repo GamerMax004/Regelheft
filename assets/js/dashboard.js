@@ -28,7 +28,7 @@
   const loading = () => { $('dashBody').innerHTML = '<div class="u-skel" role="status" aria-label="Lädt"><i></i><i></i><i></i></div>'; };
 
   /* ---------- Tabs ---------- */
-  const TABS = [['ov', 'chart', 'Übersicht'], ['users', 'users', 'Nutzer'], ['chats', 'chat', 'Chats', 1], ['subs', 'file-text', 'Einreichungen'], ['team', 'shield', 'Team', 1], ['set', 'sliders', 'Einstellungen', 1]];
+  const TABS = [['ov', 'chart', 'Übersicht'], ['mail', 'file-text', 'Postfach'], ['users', 'users', 'Nutzer'], ['chats', 'chat', 'Chats', 1], ['subs', 'file-text', 'Einreichungen'], ['team', 'shield', 'Team', 1], ['set', 'sliders', 'Einstellungen', 1]];
   function placeInd(animate){
     const bar = $('dashTabs'), on = bar.querySelector('[aria-selected="true"]'), ind = bar.querySelector('.u-ind'); if(!on || !ind) return;
     if(!animate) ind.style.transition = 'none';
@@ -45,12 +45,44 @@
     bar.querySelectorAll('.u-tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab ? 'true' : 'false'));
     placeInd(!!bar.dataset.ready); bar.dataset.ready = '1';
   }
-  function go(t){ tab = t; renderTabs(); RH.haptic && RH.haptic(6); ({ov: viewOv, users: viewUsers, chats: viewChats, subs: viewSubs, team: viewTeam, set: viewSet})[t](); }
+  function go(t){ tab = t; renderTabs(); RH.haptic && RH.haptic(6); ({ov: viewOv, mail: viewMail, users: viewUsers, chats: viewChats, subs: viewSubs, team: viewTeam, set: viewSet})[t](); }
   $('dashTabs').onclick = e => { const b = e.target.closest('.u-tab'); if(b) go(b.dataset.t); };
   $('dashBody').addEventListener('click', e => {
     const h = e.target.closest('.u-acc-h'); if(!h) return;
     const a = h.parentNode; a.classList.toggle('open'); h.setAttribute('aria-expanded', a.classList.contains('open'));
   });
+
+  /* ---------- Postfach (Feedback und Fehler) ---------- */
+  let mails = [], mFilter = 'all', mOpen = 0;
+  const RATE = ['Ohne Wertung', 'Nicht gut', 'Geht so', 'Super'];
+  const seen = () => { try{ return JSON.parse(localStorage.getItem('rh-mail-seen')) || []; }catch(e){ return []; } };
+  const subject = f => f.kind === 'error' ? 'Fehler: ' + (f.rule ? ruleTitle(f.rule) : 'allgemein') : 'Feedback: ' + (RATE[f.rating] || RATE[0]);
+  async function viewMail(){
+    loading();
+    try{ mails = (await RH.api('/api/admin/feedback')).items; if(tab === 'mail') drawMail(); }
+    catch(e){ if(tab === 'mail') $('dashBody').innerHTML = err(e); }
+  }
+  function drawMail(){
+    const read = seen(), list = mails.filter(f => mFilter === 'all' || f.kind === mFilter), cur = list.find(f => f.id === mOpen);
+    $('dashBody').innerHTML = '<div class="m-box' + (cur ? ' open' : '') + '"><div class="m-side"><div class="m-filter">'
+      + [['all','Alle'],['feedback','Feedback'],['error','Fehler']].map(x => '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (mFilter === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
+      + (list.map(f => '<button type="button" class="m-row' + (read.includes(f.id) ? '' : ' new') + '" data-m="' + f.id + '" aria-current="' + (f.id === mOpen) + '"><b>' + esc(f.username || 'gelöscht') + '</b><time>' + D(f.created_at) + '</time><span>' + esc(subject(f)) + '</span><small>' + esc(f.text || 'Keine Nachricht') + '</small></button>').join('') || '<div class="u-empty">Keine Nachrichten.</div>')
+      + '</div><article class="m-read">' + (cur ? '<button type="button" class="u-btn ghost sm m-back">‹ Posteingang</button><h3>' + esc(subject(cur)) + '</h3><p class="u-sub">Von ' + esc(cur.username || 'gelöscht') + ' · ' + T(cur.created_at) + '</p><p class="m-text">' + esc(cur.text || 'Keine Nachricht') + '</p><div class="m-act">' + (cur.rule ? '<button type="button" class="u-btn sm" data-a="rule">Regel öffnen</button>' : '') + '<button type="button" class="u-btn ghost sm" data-a="del">Löschen</button></div>' : '<div class="u-empty">Wähle eine Nachricht aus.</div>') + '</article></div>';
+    const box = $('dashBody').firstChild;
+    box.onclick = async e => {
+      const b = e.target.closest('button'); if(!b) return;
+      if(b.dataset.f){ mFilter = b.dataset.f; mOpen = 0; }
+      else if(b.dataset.m){ mOpen = +b.dataset.m; try{ localStorage.setItem('rh-mail-seen', JSON.stringify([...new Set([...seen(), mOpen])].slice(-300))); }catch(x){} }
+      else if(b.classList.contains('m-back')) mOpen = 0;
+      else if(b.dataset.a === 'rule') return openRule(cur.rule);
+      else if(b.dataset.a === 'del'){
+        if(b.textContent === 'Löschen'){ b.textContent = 'Wirklich löschen?'; return; }
+        try{ await RH.api('/api/admin/feedback/delete', {body:{id: cur.id}}); mails = mails.filter(f => f.id !== cur.id); mOpen = 0; }
+        catch(x){ b.textContent = 'Fehlgeschlagen'; return; }
+      }
+      drawMail();
+    };
+  }
 
   /* ---------- Übersicht ---------- */
   async function viewOv(){

@@ -177,9 +177,4 @@ let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>240)return cle
   if(!u.tourDone&&!get('tour-'+u.username,0))return tour();
   const last=get('fb',0);if(!last)set('fb',Date.now());else if($('.x-home')&&Date.now()-last>28*864e5){set('fb',Date.now());report('feedback')}},500);
 
-/* ---------- Dashboard: Meldungen ---------- */
-if(/dashboard/.test(location.pathname))setTimeout(async()=>{if(!user()||!user().admin)return;
-  try{const j=await RH.api('/api/admin/feedback'), sec=E('section','x-card x-admin');sec.append(E('h2','','Feedback und Fehlermeldungen ('+j.items.length+')'));
-    j.items.forEach(f=>{const row=E('div','x-row');row.append(E('p','',new Date(f.created_at).toLocaleDateString('de-DE')+' · '+(f.username||'gelöscht')+' · '+(f.kind==='error'?'Fehler in '+f.rule:['ohne Wertung','Nicht gut','Geht so','Super'][f.rating])+': '+f.text),btn('Erledigt',async()=>{await RH.api('/api/admin/feedback/delete',{body:{id:f.id}});row.remove()},'ghost'));sec.append(row)});
-    $('main').prepend(sec)}catch(e){}},1500);
 })();
