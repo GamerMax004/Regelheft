@@ -50,7 +50,7 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
   const cols=()=>innerWidth<700?2:6, ROW=90, key=()=>'w-'+cols()+'-'+fach;
   const load=()=>get(key(),[]), save=a=>set(key(),a);
   const hit=(a,b)=>a.x<b.x+b.w&&b.x<a.x+a.w&&a.y<b.y+b.h&&b.y<a.y+a.h;
-  const settle=(all,first)=>{const done=[first];all.filter(w=>w!==first).sort((a,b)=>a.y-b.y).forEach(w=>{let o;while((o=done.find(d=>hit(d,w))))w.y=o.y+o.h;done.push(w)})};
+  const pack=(all,first)=>{const done=[];[...all].sort((a,b)=>a.y-b.y||(b===first)-(a===first)||a.x-b.x).forEach(w=>{w.y=Math.max(0,...done.filter(d=>d.x<w.x+w.w&&w.x<d.x+d.w).map(d=>d.y+d.h));done.push(w)});return all};
   const orig=openDetail;
   window.openDetail=function(id,o){orig(id,o);if(!byId(id))return;set('recent-'+fach,[id,...get('recent-'+fach,[]).filter(x=>x!==id)].slice(0,6));draw();
     const body=$('.overlay.open .overlay-body');if(body){body.querySelector('.x-tools')?.remove();const row=E('div','x-row x-tools');
@@ -103,15 +103,15 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
       if(size){const pw=clamp(W0+dx,col*.7,(cols()-w.x)*col+24), ph=clamp(H0+dy,ROW*.7,ROW*6+24);card.style.width=pw+'px';card.style.height=ph+'px';
         me.w=clamp(Math.round(pw/col),1,cols()-me.x);me.h=clamp(Math.round(ph/ROW),1,6)}
       else{card.style.translate=dx+'px '+dy+'px';me.x=clamp(Math.round(me.x+dx/col),0,cols()-me.w);me.y=Math.max(0,Math.round(me.y+dy/ROW))}
-      settle(next,me);place(ghost,me);next.forEach(o=>{const c=grid.querySelector('[data-wid="'+o.id+'"]');if(c&&o.id!==w.id)place(c,o)});fit(next);
+      pack(next,me);place(ghost,me);next.forEach(o=>{const c=grid.querySelector('[data-wid="'+o.id+'"]');if(c&&o.id!==w.id)place(c,o)});fit(next);
       if(m.clientY>innerHeight-110)scrollBy(0,12);else if(m.clientY<110)scrollBy(0,-12)};
     const up=()=>{card.onpointermove=card.onpointerup=card.onpointercancel=null;busy=false;ghost.remove();card.classList.remove('drag','sizing');
       const me=next.find(o=>o.id===w.id);Object.assign(w,me);
       const r=card.getBoundingClientRect(), g=grid.getBoundingClientRect();card.style.transition='none';card.style.translate='';
-      Object.assign(card.style,{left:r.left-g.left+'px',top:r.top-g.top+'px'});card.offsetWidth;card.style.transition='';place(card,me);save(next);fit(next)};
+      Object.assign(card.style,{left:r.left-g.left+'px',top:r.top-g.top+'px'});card.offsetWidth;card.style.transition='';place(card,me);save(next);next.forEach(o=>{const c=grid.querySelector('[data-wid="'+o.id+'"]');if(c)place(c,o)});fit(next)};
     card.onpointermove=move;card.onpointerup=card.onpointercancel=up}}
   function draw(){
-    if(busy)return;const a=load();grid.replaceChildren();home.classList.toggle('edit',edit);document.body.classList.toggle('x-editing',edit);
+    if(busy)return;const a=pack(load());save(a);grid.replaceChildren();home.classList.toggle('edit',edit);document.body.classList.toggle('x-editing',edit);
     bar.replaceChildren();if(edit)bar.append(btn('+ Widget',gallery),btn('Fertig',()=>{edit=false;draw()},'ghost'),btn('Leisten zurücksetzen',()=>RH.resetUI&&RH.resetUI(),'ghost'));
     a.filter(w=>W[w.type]).forEach(w=>{const def=W[w.type],card=E('div','x-card'),inner=E('div','x-inner x-'+w.type),body=E('div','x-col');
       card.dataset.wid=w.id;place(card,w);inner.append(E('h2','',def.name),body);def.draw(body,w.arg);card.append(inner);

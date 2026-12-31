@@ -28,7 +28,7 @@
   const loading = () => { $('dashBody').innerHTML = '<div class="u-skel" role="status" aria-label="Lädt"><i></i><i></i><i></i></div>'; };
 
   /* ---------- Tabs ---------- */
-  const TABS = [['ov', 'chart', 'Übersicht'], ['mail', 'file-text', 'Postfach'], ['users', 'users', 'Nutzer'], ['chats', 'chat', 'Chats', 1], ['subs', 'file-text', 'Einreichungen'], ['team', 'shield', 'Team', 1], ['set', 'sliders', 'Einstellungen', 1]];
+  const TABS = [['ov', 'chart', 'Übersicht'], ['mail', 'file-text', 'Postfach'], ['users', 'users', 'Nutzer'], ['chats', 'chat', 'Chats', 1], ['team', 'shield', 'Team', 1], ['set', 'sliders', 'Einstellungen', 1]];
   function placeInd(animate){
     const bar = $('dashTabs'), on = bar.querySelector('[aria-selected="true"]'), ind = bar.querySelector('.u-ind'); if(!on || !ind) return;
     if(!animate) ind.style.transition = 'none';
@@ -45,35 +45,41 @@
     bar.querySelectorAll('.u-tab').forEach(b => b.setAttribute('aria-selected', b.dataset.t === tab ? 'true' : 'false'));
     placeInd(!!bar.dataset.ready); bar.dataset.ready = '1';
   }
-  function go(t){ tab = t; renderTabs(); RH.haptic && RH.haptic(6); ({ov: viewOv, mail: viewMail, users: viewUsers, chats: viewChats, subs: viewSubs, team: viewTeam, set: viewSet})[t](); }
+  function go(t){ tab = t; renderTabs(); RH.haptic && RH.haptic(6); ({ov: viewOv, mail: viewMail, users: viewUsers, chats: viewChats, team: viewTeam, set: viewSet})[t](); }
   $('dashTabs').onclick = e => { const b = e.target.closest('.u-tab'); if(b) go(b.dataset.t); };
   $('dashBody').addEventListener('click', e => {
     const h = e.target.closest('.u-acc-h'); if(!h) return;
     const a = h.parentNode; a.classList.toggle('open'); h.setAttribute('aria-expanded', a.classList.contains('open'));
   });
 
-  /* ---------- Postfach (Feedback und Fehler) ---------- */
+  /* ---------- Postfach (Feedback, Fehler und Einsendungen) ---------- */
   let mails = [], mFilter = 'all', mOpen = 0;
   const RATE = ['Ohne Wertung', 'Nicht gut', 'Geht so', 'Super'];
   const seen = () => { try{ return JSON.parse(localStorage.getItem('rh-mail-seen')) || []; }catch(e){ return []; } };
-  const subject = f => f.kind === 'error' ? 'Fehler: ' + (f.rule ? ruleTitle(f.rule) : 'allgemein') : 'Feedback: ' + (RATE[f.rating] || RATE[0]);
+  const FN = {mathe: 'Mathematik', physik: 'Physik', chemie: 'Chemie', biologie: 'Biologie'};
+  const ST = {pending: 'Offen', approved: 'Freigegeben', rejected: 'Abgelehnt'};
+  const key = f => f.kind === 'sub' ? 's' + f.id : f.id;
+  const subject = f => f.kind === 'sub' ? 'Einsendung (' + ST[f.status] + '): ' + f.title : f.kind === 'error' ? 'Fehler: ' + (f.rule ? ruleTitle(f.rule) : 'allgemein') : 'Feedback: ' + (RATE[f.rating] || RATE[0]);
   async function viewMail(){
     loading();
-    try{ mails = (await RH.api('/api/admin/feedback')).items; if(tab === 'mail') drawMail(); }
+    try{ const [fb, ...subs] = await Promise.all([RH.api('/api/admin/feedback'), ...Object.keys(ST).map(k => RH.api('/api/admin/submissions?s=' + k))]);
+      mails = fb.items.concat(subs.flatMap(j => j.items).map(x => ({...x, kind: 'sub', text: x.body}))).sort((a, b) => new Date(b.created_at) - new Date(a.created_at));
+      if(tab === 'mail') drawMail(); }
     catch(e){ if(tab === 'mail') $('dashBody').innerHTML = err(e); }
   }
   function drawMail(){
-    const read = seen(), list = mails.filter(f => mFilter === 'all' || f.kind === mFilter), cur = list.find(f => f.id === mOpen);
+    const read = seen(), list = mails.filter(f => mFilter === 'all' || f.kind === mFilter), cur = list.find(f => key(f) === mOpen);
     $('dashBody').innerHTML = '<div class="m-box' + (cur ? ' open' : '') + '"><div class="m-side"><div class="m-filter">'
-      + [['all','Alle'],['feedback','Feedback'],['error','Fehler']].map(x => '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (mFilter === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
-      + (list.map(f => '<button type="button" class="m-row' + (read.includes(f.id) ? '' : ' new') + '" data-m="' + f.id + '" aria-current="' + (f.id === mOpen) + '"><b>' + esc(f.username || 'gelöscht') + '</b><time>' + D(f.created_at) + '</time><span>' + esc(subject(f)) + '</span><small>' + esc(f.text || 'Keine Nachricht') + '</small></button>').join('') || '<div class="u-empty">Keine Nachrichten.</div>')
-      + '</div><article class="m-read">' + (cur ? '<button type="button" class="u-btn ghost sm m-back">‹ Posteingang</button><h3>' + esc(subject(cur)) + '</h3><p class="u-sub">Von ' + esc(cur.username || 'gelöscht') + ' · ' + T(cur.created_at) + '</p><p class="m-text">' + esc(cur.text || 'Keine Nachricht') + '</p><div class="m-act">' + (cur.rule ? '<button type="button" class="u-btn sm" data-a="rule">Regel öffnen</button>' : '') + '<button type="button" class="u-btn ghost sm" data-a="del">Löschen</button></div>' : '<div class="u-empty">Wähle eine Nachricht aus.</div>') + '</article></div>';
+      + [['all','Alle'],['feedback','Feedback'],['error','Fehler'],['sub','Einsendungen']].map(x => '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (mFilter === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
+      + (list.map(f => '<button type="button" class="m-row' + (read.includes(key(f)) ? '' : ' new') + '" data-m="' + key(f) + '" aria-current="' + (key(f) === mOpen) + '"><b>' + esc(f.username || 'gelöscht') + '</b><time>' + D(f.created_at) + '</time><span>' + esc(subject(f)) + '</span><small>' + esc(f.text || 'Keine Nachricht') + '</small></button>').join('') || '<div class="u-empty">Keine Nachrichten.</div>')
+      + '</div><article class="m-read">' + (cur && cur.kind === 'sub' ? subForm(cur) : cur ? '<button type="button" class="u-btn ghost sm m-back">‹ Posteingang</button><h3>' + esc(subject(cur)) + '</h3><p class="u-sub">Von ' + esc(cur.username || 'gelöscht') + ' · ' + T(cur.created_at) + '</p><p class="m-text">' + esc(cur.text || 'Keine Nachricht') + '</p><div class="m-act">' + (cur.rule ? '<button type="button" class="u-btn sm" data-a="rule">Regel öffnen</button>' : '') + '<button type="button" class="u-btn ghost sm" data-a="del">Löschen</button></div>' : '<div class="u-empty">Wähle eine Nachricht aus.</div>') + '</article></div>';
     const box = $('dashBody').firstChild;
     box.onclick = async e => {
       const b = e.target.closest('button'); if(!b) return;
       if(b.dataset.f){ mFilter = b.dataset.f; mOpen = 0; }
-      else if(b.dataset.m){ mOpen = +b.dataset.m; try{ localStorage.setItem('rh-mail-seen', JSON.stringify([...new Set([...seen(), mOpen])].slice(-300))); }catch(x){} }
+      else if(b.dataset.m){ mOpen = b.dataset.m[0] === 's' ? b.dataset.m : +b.dataset.m; try{ localStorage.setItem('rh-mail-seen', JSON.stringify([...new Set([...seen(), mOpen])].slice(-300))); }catch(x){} }
       else if(b.classList.contains('m-back')) mOpen = 0;
+      else if(b.dataset.sa) return subAction(b, cur);
       else if(b.dataset.a === 'rule') return openRule(cur.rule);
       else if(b.dataset.a === 'del'){
         if(b.textContent === 'Löschen'){ b.textContent = 'Wirklich löschen?'; return; }
@@ -82,6 +88,28 @@
       }
       drawMail();
     };
+  }
+
+  // Einsendung prüfen: bearbeiten, freigeben, ablehnen, löschen
+  function subForm(s){
+    const btn = (a, icon, tx, cls) => '<button type="button" class="u-btn sm' + cls + '" data-sa="' + a + '">' + ic(icon, 16) + tx + '</button>';
+    return '<button type="button" class="u-btn ghost sm m-back">‹ Posteingang</button><h3>' + esc(subject(s)) + '</h3>'
+      + '<p class="u-sub">' + esc(FN[s.fach] || s.fach) + ' · von ' + esc(s.username || 'gelöschtem Konto') + ' · ' + T(s.created_at) + (s.source ? ' · Quelle: ' + esc(s.source) : '') + '</p>'
+      + fld('st_', 'Titel', s.title) + fld('sc_', 'Thema', s.category) + fld('sn_', 'Genannt als (leer = nicht nennen)', s.credit)
+      + '<label class="u-field"><span>Inhalt</span><textarea class="u-in" id="sb_" rows="8">' + esc(s.body) + '</textarea></label>'
+      + fld('sm_', 'Notiz an die Einreichenden (optional)', s.note)
+      + '<div class="m-act">' + btn('approve', 'check', s.status === 'approved' ? 'Änderungen speichern' : 'Freigeben', '')
+      + (s.status !== 'rejected' ? btn('reject', 'x', 'Ablehnen', ' ghost') : '') + btn('delete', 'trash', 'Löschen', ' ghost') + '</div><div class="u-msg" id="sx_" role="status"></div>';
+  }
+  async function subAction(b, s){
+    const g = k => $(k).value, box = $('sx_'), action = b.dataset.sa;
+    if(action === 'delete' && !confirm('Diesen Eintrag endgültig löschen?')) return;
+    box.className = 'u-msg'; box.textContent = '…';
+    try{
+      await RH.api('/api/admin/submission', {body: {id: s.id, action, title: g('st_'), category: g('sc_'), credit: g('sn_'), body: g('sb_'), note: g('sm_')}});
+      if(action === 'delete') mOpen = 0;
+      if(tab === 'mail') await viewMail();
+    }catch(e){ box.className = 'u-msg err'; box.textContent = e.message || 'Das hat nicht geklappt.'; }
   }
 
   /* ---------- Übersicht ---------- */
@@ -241,40 +269,6 @@
       $('dashBody').innerHTML = h;
       $('chBack').onclick = viewChats;
       $('dashBody').querySelectorAll('[data-r]').forEach(b => b.onclick = () => openRule(b.dataset.r));
-    }catch(e){ $('dashBody').innerHTML = err(e); }
-  }
-
-  /* ---------- Einreichungen (Community-Einträge prüfen) ---------- */
-  let subState = 'pending';
-  async function viewSubs(){
-    loading();
-    try{
-      const j = await RH.api('/api/admin/submissions?s=' + subState);
-      const labels = {pending: 'Offen' + (j.pending ? ' (' + j.pending + ')' : ''), approved: 'Freigegeben', rejected: 'Abgelehnt'};
-      const FN = {mathe: 'Mathematik', physik: 'Physik', chemie: 'Chemie', biologie: 'Biologie'};
-      let h = '<div class="u-actions" style="margin-bottom:12px">' + Object.keys(labels).map(k => '<button type="button" class="u-btn sm' + (k === subState ? '' : ' ghost') + '" data-ss="' + k + '">' + esc(labels[k]) + '</button>').join('') + '</div>';
-      if(!j.items.length) h += '<div class="u-card"><div class="u-sub">Keine Einträge.</div></div>';
-      j.items.forEach(s => {
-        h += '<div class="u-card"><div class="u-card-h">' + esc(s.title) + '</div>'
-          + '<div class="u-sub">' + esc(FN[s.fach] || s.fach) + ' · von ' + esc(s.username || 'gelöschtem Konto') + ' · ' + T(s.created_at) + (s.source ? ' · Quelle: ' + esc(s.source) : '') + '</div>'
-          + fld('st_' + s.id, 'Titel', s.title) + fld('sc_' + s.id, 'Thema', s.category) + fld('sn_' + s.id, 'Genannt als (leer = nicht nennen)', s.credit)
-          + '<label class="u-field"><span>Inhalt</span><textarea class="u-in" id="sb_' + s.id + '" rows="8">' + esc(s.body) + '</textarea></label>'
-          + fld('sm_' + s.id, 'Notiz an die Einreichenden (optional)', s.note)
-          + '<div class="u-actions"><button type="button" class="u-btn sm" data-sa="approve" data-id="' + s.id + '">' + ic('check', 16) + (s.status === 'approved' ? 'Änderungen speichern' : 'Freigeben') + '</button>'
-          + (s.status !== 'rejected' ? '<button type="button" class="u-btn ghost sm" data-sa="reject" data-id="' + s.id + '">' + ic('x', 16) + 'Ablehnen</button>' : '')
-          + '<button type="button" class="u-btn ghost sm" data-sa="delete" data-id="' + s.id + '">' + ic('trash', 16) + 'Löschen</button></div><div class="u-msg" id="sx_' + s.id + '"></div></div>';
-      });
-      $('dashBody').innerHTML = h;
-      $('dashBody').querySelectorAll('[data-ss]').forEach(b => b.onclick = () => { subState = b.dataset.ss; viewSubs(); });
-      $('dashBody').querySelectorAll('[data-sa]').forEach(b => b.onclick = async () => {
-        const id = b.dataset.id, g = k => $(k + id).value, box = $('sx_' + id);
-        if(b.dataset.sa === 'delete' && !confirm('Diesen Eintrag endgültig löschen?')) return;
-        box.className = 'u-msg'; box.textContent = '…';
-        try{
-          await RH.api('/api/admin/submission', {body: {id: +id, action: b.dataset.sa, title: g('st_'), category: g('sc_'), credit: g('sn_'), body: g('sb_'), note: g('sm_')}});
-          viewSubs();
-        }catch(e){ box.className = 'u-msg err'; box.textContent = e.message || 'Das hat nicht geklappt.'; }
-      });
     }catch(e){ $('dashBody').innerHTML = err(e); }
   }
 
