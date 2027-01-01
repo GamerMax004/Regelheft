@@ -41,13 +41,23 @@ RH.help=()=>{const {d,box}=dialog('Hilfe');
   box.append(btn('Tour ansehen',()=>{d.close();$('.x-home')?tour():location.href='index.html?tour=1'}),btn('Problem oder Feedback senden',()=>{d.close();report('feedback')},'ghost'))};
 
 /* ---------- Regel vorlesen ---------- */
+function spokenFraction(a,b,de){
+  a=String(a||'').trim();b=String(b||'').trim();
+  if(!de)return a+'/'+b;
+  const names={2:'Halbe',3:'Drittel',4:'Viertel',5:'Fünftel',6:'Sechstel',7:'Siebtel',8:'Achtel',9:'Neuntel',10:'Zehntel',11:'Elftel',12:'Zwölftel',100:'Hundertstel',1000:'Tausendstel'};
+  if(!/^\d+$/.test(a)||!names[b])return a+' durch '+b;
+  return a==='1'?(b==='2'?'ein Halb':'ein '+names[b]):a+' '+names[b];
+}
 function speak(b){
   const sp=window.speechSynthesis; if(!sp)return toast('Vorlesen wird hier nicht unterstützt.');
   const stop=()=>{sp.cancel();b.textContent='🔊 Vorlesen';delete b.dataset.on};
   if(b.dataset.on)return stop();
   const c=$('#overlayText').cloneNode(true);c.querySelectorAll('annotation,.katex-html,svg').forEach(n=>n.remove());
+  const de=(document.documentElement.lang||'de')==='de';
+  [...c.querySelectorAll('.frac')].reverse().forEach(f=>f.replaceWith(' '+spokenFraction(f.querySelector('.num')?.textContent,f.querySelector('.den')?.textContent,de)+' '));
   c.querySelectorAll('p,li,h2,h3,h4,tr,br,div').forEach(n=>n.append('. '));
-  const parts=($('#overlayTitle').textContent+'. '+c.textContent).match(/[^.!?]+[.!?]*/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s));
+  const all=($('#overlayTitle').textContent+'. '+c.textContent).replace(/(\d+)\s*\/\s*(\d+)/g,(m,a,b)=>spokenFraction(a,b,de));
+  const parts=all.match(/[^.!?]+[.!?]*/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s));
   sp.cancel();b.dataset.on=1;b.textContent='⏹ Stopp';
   parts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=document.documentElement.lang||'de';u.rate=get('rate',1);if(i===parts.length-1)u.onend=stop;sp.speak(u)});
   const w=setInterval(()=>{if(!b.isConnected||!b.closest('.overlay.open')){clearInterval(w);stop()}else if(!b.dataset.on)clearInterval(w)},500);
@@ -77,10 +87,23 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
       const tempo=E('select','x-tempo');tempo.setAttribute('aria-label','Vorlesetempo');
       [.75,1,1.25,1.5].forEach(v=>tempo.append(new Option(String(v).replace('.',',')+'×',v)));tempo.value=get('rate',1);
       tempo.onchange=()=>{set('rate',+tempo.value);const v=row.querySelector('[data-on]');if(v){v.click();v.click()}};
-      row.append(tempo,btn('Als PDF speichern',()=>savePdf(id),'ghost'),btn('Ganzes Thema als PDF',()=>topicPdf(byId(id).category),'ghost'));body.append(row);
+      row.append(tempo,btn('Als PDF speichern',()=>savePdf(id),'ghost'),btn('Ganzes Thema als PDF',()=>topicPdf(byId(id).category),'ghost'),btn('Als Bild teilen',()=>$('#shareBtn').click(),'ghost'));
+      ruleMenu(row);
       const same=rules.filter(r=>r.category===byId(id).category), at=same.findIndex(r=>r.id===id), near=[...same.slice(at+1),...same.slice(0,at)].slice(0,4);
       if(near.length){const box=E('div','x-tools x-related');box.append(E('h3','','Verwandte Regeln'));
         near.forEach(r=>box.append(btn(r.title,()=>{openDetail(r.id);$('#overlayTitle').scrollIntoView({block:'nearest'})},'x-item')));body.querySelector('.x-related')?.remove();body.append(box)}}};
+  function ruleMenu(row){
+    $('#x-menu')?.remove();$('#x-more')?.remove();
+    const head=$('.overlay-head .head-actions'), more=E('button','icon-btn'), menu=E('div','x-menu');
+    more.type='button';more.id='x-more';more.setAttribute('aria-label','Menü');more.setAttribute('aria-expanded','false');
+    more.innerHTML='<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" aria-hidden="true"><path d="M4 7h16M4 12h16M4 17h16"/></svg>';
+    menu.id='x-menu';menu.hidden=true;menu.append(row);
+    const show=on=>{menu.hidden=!on;more.setAttribute('aria-expanded',on);if(on)menu.style.background=getComputedStyle($('.overlay')).backgroundColor};
+    more.onclick=()=>show(menu.hidden);
+    menu.onclick=e=>{const b=e.target.closest('button');if(b&&!/Vorlesen|Stopp/.test(b.textContent))show(false)};
+    document.addEventListener('click',e=>{if(menu.isConnected&&!menu.contains(e.target)&&!more.contains(e.target))show(false)});
+    head.append(more,menu);
+  }
   // eine Regel oder ein ganzes Thema drucken bzw. als PDF sichern, jeweils mit eigenen Notizen
   function printPdf(parts){
     $('#x-print')?.remove();const p=E('div');p.id='x-print';p.append(...parts);
