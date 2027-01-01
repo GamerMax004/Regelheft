@@ -72,7 +72,7 @@
     $('dashBody').innerHTML = '<div class="m-box' + (cur ? ' open' : '') + '"><div class="m-side"><div class="m-filter">'
       + [['all','Alle'],['feedback','Feedback'],['error','Fehler'],['sub','Einsendungen']].map(x => '<button type="button" data-f="' + x[0] + '" aria-pressed="' + (mFilter === x[0]) + '">' + x[1] + '</button>').join('') + '</div>'
       + (list.map(f => '<button type="button" class="m-row' + (read.includes(key(f)) ? '' : ' new') + '" data-m="' + key(f) + '" aria-current="' + (key(f) === mOpen) + '"><b>' + esc(f.username || 'gelöscht') + '</b><time>' + D(f.created_at) + '</time><span>' + esc(subject(f)) + '</span><small>' + esc(f.text || 'Keine Nachricht') + '</small></button>').join('') || '<div class="u-empty">Keine Nachrichten.</div>')
-      + '</div><article class="m-read">' + (cur && cur.kind === 'sub' ? subForm(cur) : cur ? '<button type="button" class="u-btn ghost sm m-back">‹ Posteingang</button><h3>' + esc(subject(cur)) + '</h3><p class="u-sub">Von ' + esc(cur.username || 'gelöscht') + ' · ' + T(cur.created_at) + '</p><p class="m-text">' + esc(cur.text || 'Keine Nachricht') + '</p><div class="m-act">' + (cur.rule ? '<button type="button" class="u-btn sm" data-a="rule">Regel öffnen</button>' : '') + '<button type="button" class="u-btn ghost sm" data-a="del">Löschen</button></div>' : '<div class="u-empty">Wähle eine Nachricht aus.</div>') + '</article></div>';
+      + '</div><article class="m-read">' + (cur && cur.kind === 'sub' ? subForm(cur) : cur ? '<button type="button" class="u-btn ghost sm m-back">‹ Posteingang</button><h3>' + esc(subject(cur)) + '</h3><p class="u-sub">Von ' + esc(cur.username || 'gelöscht') + ' · ' + T(cur.created_at) + '</p><p class="m-text">' + esc(cur.text || 'Keine Nachricht') + '</p>' + (cur.reply ? '<p class="u-sub">Deine Antwort</p><p class="m-text">' + esc(cur.reply) + '</p>' : '') + '<label class="u-field"><span>Antwort an ' + esc(cur.username || 'gelöscht') + '</span><textarea class="u-in" id="mReply" rows="4" maxlength="1500"></textarea></label><button type="button" class="u-btn sm" data-a="reply">Antwort senden</button><div class="u-msg" id="mMsg" role="status"></div><div class="m-act">' + (cur.rule ? '<button type="button" class="u-btn sm" data-a="rule">Regel öffnen</button>' : '') + '<button type="button" class="u-btn ghost sm" data-a="del">Löschen</button></div>' : '<div class="u-empty">Wähle eine Nachricht aus.</div>') + '</article></div>';
     const box = $('dashBody').firstChild;
     box.onclick = async e => {
       const b = e.target.closest('button'); if(!b) return;
@@ -80,6 +80,13 @@
       else if(b.dataset.m){ mOpen = b.dataset.m[0] === 's' ? b.dataset.m : +b.dataset.m; try{ localStorage.setItem('rh-mail-seen', JSON.stringify([...new Set([...seen(), mOpen])].slice(-300))); }catch(x){} }
       else if(b.classList.contains('m-back')) mOpen = 0;
       else if(b.dataset.sa) return subAction(b, cur);
+      else if(b.dataset.a === 'reply'){
+        const text = $('mReply').value.trim(), m = $('mMsg'); if(!text) return;
+        b.disabled = true;
+        try{ const j = await RH.api('/api/admin/feedback/reply', {body:{id: cur.id, text}}); cur.reply = text; drawMail(); $('mMsg').textContent = j.mailed ? 'Gesendet, auch per E-Mail.' : 'Gesendet.'; }
+        catch(x){ b.disabled = false; m.className = 'u-msg err'; m.textContent = x.message || 'Das hat nicht geklappt.'; }
+        return;
+      }
       else if(b.dataset.a === 'rule') return openRule(cur.rule);
       else if(b.dataset.a === 'del'){
         if(b.textContent === 'Löschen'){ b.textContent = 'Wirklich löschen?'; return; }

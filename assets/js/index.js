@@ -105,6 +105,7 @@ const activeCats = new Set();    // gewählte Themen (mehrere möglich)
 const noFilter = () => !activeView && !activeCats.size;
 const resetFilters = () => { activeView = null; activeCats.clear(); };
 let query = "";
+let queryDe = "", deTimer = 0;
 let filtered = RULES.slice();
 let currentIndex = -1;
 
@@ -216,8 +217,10 @@ function applyFilter(opts){
     const viewOk = !activeView || (activeView === FAV ? favs.has(r.id) : activeView === REC ? recent.includes(r.id) : !!notes[r.id]);
     if(!viewOk || (activeCats.size && !activeCats.has(r.category))) return false;
     if(!q) return true;
-    return (r.title.toLowerCase().includes(q) || r.plain.toLowerCase().includes(q) || r.category.toLowerCase().includes(q));
+    return [q, queryDe].some(t => t && (r.title.toLowerCase().includes(t) || r.plain.toLowerCase().includes(t) || r.category.toLowerCase().includes(t)));
   });
+  // nach Thema zusammenhalten (bei Suche innerhalb der Trefferstufe, sort ist stabil)
+  filtered.sort((a, b) => categories.indexOf(a.category) - categories.indexOf(b.category));
   if(q){
     // Rank so title matches always come before body/category-only matches.
     // 0 = title starts with query, 1 = title contains query, 2 = only body/category matches.
@@ -439,6 +442,12 @@ const searchInput = document.getElementById('searchInput');
 const clearBtn = document.getElementById('clearBtn');
 searchInput.addEventListener('input', (e) => {
   query = e.target.value;
+  queryDe = ''; clearTimeout(deTimer);
+  if(window.rhToGerman && query.trim().length > 2) deTimer = setTimeout(async () => {
+    const asked = query;
+    const t = await window.rhToGerman(asked.trim()).catch(() => '');
+    if(asked === query && t){ queryDe = t.toLowerCase(); applyFilter(); }
+  }, 700);
   clearBtn.style.display = query ? 'flex' : 'none';
   applyFilter();
   clearTimeout(qt);

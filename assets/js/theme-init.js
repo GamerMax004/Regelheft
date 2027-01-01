@@ -11,3 +11,5 @@
   var m = document.querySelector('meta[name="theme-color"]');
   if(m) m.setAttribute('content', t === 'dark' ? '#0F1218' : '#ffffff');
 })();
+
+try{document.documentElement.dataset.fs=localStorage.getItem('rh-fs')||'m'}catch(e){}

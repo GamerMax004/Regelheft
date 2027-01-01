@@ -40,6 +40,25 @@ RH.help=()=>{const {d,box}=dialog('Hilfe');
   [['Wie finde ich eine Regel?','Nutze die Suche oder lege dir Widgets für Themen auf die Startseite.'],['Wie ändere ich die Startseite?','Halte lange auf eine freie Stelle oder wähle im Menü „Startseite bearbeiten“.'],['Wie bereite ich eine Arbeit vor?','Lege bei „Klassenarbeit“ Datum und Themen fest.']].forEach(([q,a])=>{const x=E('details');x.append(E('summary','',q),E('p','',a));box.append(x)});
   box.append(btn('Tour ansehen',()=>{d.close();$('.x-home')?tour():location.href='index.html?tour=1'}),btn('Problem oder Feedback senden',()=>{d.close();report('feedback')},'ghost'))};
 
+/* ---------- Regel vorlesen ---------- */
+function speak(b){
+  const sp=window.speechSynthesis; if(!sp)return toast('Vorlesen wird hier nicht unterstützt.');
+  const stop=()=>{sp.cancel();b.textContent='🔊 Vorlesen';delete b.dataset.on};
+  if(b.dataset.on)return stop();
+  const c=$('#overlayText').cloneNode(true);c.querySelectorAll('annotation,.katex-html,svg').forEach(n=>n.remove());
+  c.querySelectorAll('p,li,h2,h3,h4,tr,br,div').forEach(n=>n.append('. '));
+  const parts=($('#overlayTitle').textContent+'. '+c.textContent).match(/[^.!?]+[.!?]*/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s));
+  sp.cancel();b.dataset.on=1;b.textContent='⏹ Stopp';
+  parts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=document.documentElement.lang||'de';u.rate=get('rate',1);if(i===parts.length-1)u.onend=stop;sp.speak(u)});
+  const w=setInterval(()=>{if(!b.isConnected||!b.closest('.overlay.open')){clearInterval(w);stop()}else if(!b.dataset.on)clearInterval(w)},500);
+}
+
+/* ---------- Antworten aus dem Postfach ---------- */
+let rtries=0;const rwait=setInterval(async()=>{if(++rtries>240)return clearInterval(rwait);if(!user()||$('dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(rwait);
+  try{const {items}=await RH.api('/api/feedback/replies');if(!items.length)return;const {box}=dialog('Antwort vom Team');
+    items.forEach(f=>{if(f.text)box.append(E('p','x-sub','Deine Nachricht: '+f.text));box.append(E('p','',f.reply))});
+    await RH.api('/api/feedback/seen',{body:{ids:items.map(f=>f.id)}})}catch(e){}},700);
+
 /* ---------- Startseite: leer, Widgets frei platzierbar ---------- */
 const main=$('#main'), list=$('#list'), rules=window.RULES||[];
 if(list&&main&&rules.length&&typeof openDetail==='function'){
@@ -53,36 +72,87 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
   const pack=(all,first)=>{const done=[];[...all].sort((a,b)=>a.y-b.y||(b===first)-(a===first)||a.x-b.x).forEach(w=>{w.y=Math.max(0,...done.filter(d=>d.x<w.x+w.w&&w.x<d.x+d.w).map(d=>d.y+d.h));done.push(w)});return all};
   const orig=openDetail;
   window.openDetail=function(id,o){orig(id,o);if(!byId(id))return;set('recent-'+fach,[id,...get('recent-'+fach,[]).filter(x=>x!==id)].slice(0,6));draw();
-    const body=$('.overlay.open .overlay-body');if(body){body.querySelector('.x-tools')?.remove();const row=E('div','x-row x-tools');
-      row.append(btn('Link teilen',async()=>{const url=location.origin+location.pathname+'?fach='+fach+'#'+id;try{navigator.share?await navigator.share({title:byId(id).title,url}):(await navigator.clipboard.writeText(url),toast('Link kopiert.'))}catch(e){}},'ghost'),btn('Fehler melden',()=>report('error',id),'ghost'));body.append(row)}};
+    const body=$('.overlay.open .overlay-body');if(body){body.querySelectorAll('.x-tools').forEach(n=>n.remove());const row=E('div','x-row x-tools');
+      row.append(btn('🔊 Vorlesen',e=>speak(e.target),'ghost'),btn('Link teilen',async()=>{const url=location.origin+location.pathname+'?fach='+fach+'#'+id;try{navigator.share?await navigator.share({title:byId(id).title,url}):(await navigator.clipboard.writeText(url),toast('Link kopiert.'))}catch(e){}},'ghost'),btn('Fehler melden',()=>report('error',id),'ghost'));
+      const tempo=E('select','x-tempo');tempo.setAttribute('aria-label','Vorlesetempo');
+      [.75,1,1.25,1.5].forEach(v=>tempo.append(new Option(String(v).replace('.',',')+'×',v)));tempo.value=get('rate',1);
+      tempo.onchange=()=>{set('rate',+tempo.value);const v=row.querySelector('[data-on]');if(v){v.click();v.click()}};
+      row.append(tempo,btn('Als PDF speichern',()=>savePdf(id),'ghost'),btn('Ganzes Thema als PDF',()=>topicPdf(byId(id).category),'ghost'));body.append(row);
+      const same=rules.filter(r=>r.category===byId(id).category), at=same.findIndex(r=>r.id===id), near=[...same.slice(at+1),...same.slice(0,at)].slice(0,4);
+      if(near.length){const box=E('div','x-tools x-related');box.append(E('h3','','Verwandte Regeln'));
+        near.forEach(r=>box.append(btn(r.title,()=>{openDetail(r.id);$('#overlayTitle').scrollIntoView({block:'nearest'})},'x-item')));body.querySelector('.x-related')?.remove();body.append(box)}}};
+  // eine Regel oder ein ganzes Thema drucken bzw. als PDF sichern, jeweils mit eigenen Notizen
+  function printPdf(parts){
+    $('#x-print')?.remove();const p=E('div');p.id='x-print';p.append(...parts);
+    document.body.append(p);document.body.classList.add('x-printing');
+    addEventListener('afterprint',()=>{document.body.classList.remove('x-printing');p.remove()},{once:true});print();
+  }
+  function noteBox(id){
+    if(typeof flushNote==='function')flushNote();
+    const t=typeof notes!=='undefined'&&notes[id];if(!t)return '';
+    const box=E('div','x-note');box.append(E('h3','','Meine Notiz'),E('p','',t));return box;
+  }
+  function savePdf(id){
+    const parts=[E('h1','',$('#overlayTitle').textContent),$('#overlayText').cloneNode(true)], d=$('#diagramSection');
+    if(d&&d.offsetParent)parts.push(d.cloneNode(true));
+    printPdf([...parts,noteBox(id)]);
+  }
+  function topicPdf(cat){
+    printPdf([E('h1','',cat),...rules.filter(r=>r.category===cat).map(r=>{const x=E('section'),body=E('div');body.innerHTML=formatBody(r.body);x.append(E('h2','',r.title),body,noteBox(r.id));return x})]);
+  }
   function review(){
     const lv=get('box',{}), seed=+day().replace(/-/g,''), h=r=>(seed*(+r.id.slice(1)+7))%997;
     const q=[...rules].sort((a,b)=>(lv[a.id]||0)-(lv[b.id]||0)||h(a)-h(b)).slice(0,5);let i=0;
     const {box}=dialog('Heute wiederholen');
-    const next=ok=>{const id=q[i].id;lv[id]=ok?Math.min(3,(lv[id]||0)+1):0;set('box',lv);i++;show()};
-    const show=()=>{if(i>=q.length){set('done',day());draw();box.replaceChildren(E('p','','Fertig für heute!'));return}
+    const next=ok=>{const id=q[i].id;const wr=get('wrong-'+fach,{});if(!ok)wr[id]=(wr[id]||0)+1;else if(wr[id]>1)wr[id]--;else delete wr[id];set('wrong-'+fach,wr);lv[id]=ok?Math.min(3,(lv[id]||0)+1):0;set('box',lv);i++;show()};
+    const show=()=>{if(i>=q.length){const k=get('streak',{n:0}), y=day(new Date(Date.now()-864e5));if(k.last!==day())set('streak',{last:day(),n:k.last===y?k.n+1:1});set('done',day());draw();box.replaceChildren(E('p','','Fertig für heute!'));return}
       const r=q[i];box.replaceChildren(E('p','x-sub',(i+1)+' von '+q.length),E('h3','',r.title),btn('Aufdecken',e=>{const row=E('div','x-row');row.append(btn('Noch nicht',()=>next(false),'ghost'),btn('Saß',()=>next(true)));e.target.replaceWith(E('p','',String(r.plain||r.excerpt||'').slice(0,500)),row)}))};
     show();
   }
+  function exams(){
+    let l=get('exams-'+fach,null);
+    if(!l){const old=get('exam-'+fach,null);l=old?[old]:[]}
+    return l.filter(x=>x.date>=day()).sort((a,b)=>a.date.localeCompare(b.date));
+  }
+  const daysTo=x=>Math.round((new Date(x.date)-new Date(day()))/864e5);
+  const inDays=x=>{const n=daysTo(x);return n?n+(n>1?' Tage':' Tag'):'Heute'};
   function examSetup(){
-    const {d,box}=dialog('Klassenarbeit planen');const date=E('input');date.type='date';date.min=day();box.append(date);
+    const {d,box}=dialog('Klassenarbeit planen');const name=E('input'),date=E('input');name.placeholder='Name (z. B. 2. Mathearbeit)';name.maxLength=40;date.type='date';date.min=day();box.append(name,date);
     const checks=cats.map(c=>{const l=E('label','x-check'),i=E('input');i.type='checkbox';i.value=c;l.append(i,' '+c);box.append(l);return i});
     box.append(btn('Plan erstellen',()=>{const sel=checks.filter(c=>c.checked).map(c=>c.value);if(!date.value||date.value<day()||!sel.length)return toast('Wähle ein Datum und mindestens ein Thema.');
-      set('exam-'+fach,{date:date.value,ids:rules.filter(r=>sel.includes(r.category)).map(r=>r.id),done:[]});d.close();draw()}));
+      set('exams-'+fach,[...exams(),{id:Date.now(),name:name.value.trim(),date:date.value,ids:rules.filter(r=>sel.includes(r.category)).map(r=>r.id),done:[]}]);d.close();draw()}));
   }
   const open=c=>{$('.rule-card[data-id="'+rules.find(r=>r.category===c).id+'"]')?.scrollIntoView({block:'center'})};
   const link=r=>btn(r.title,()=>openDetail(r.id),'x-item');
   const text=(el,big,sub)=>el.append(E('b','x-big',big),E('p','x-sub',sub));
   const page=(n,u,sub)=>({name:n,size:[1,1],go:()=>location.href=u,draw:el=>text(el,n,sub)});
-  const examNow=()=>{const x=get('exam-'+fach,null);return x&&x.date>=day()?x:null};
+  function randomRule(fresh){
+    let r=byId(get('rnd-'+fach,''));
+    if(!r||fresh){const others=rules.filter(x=>x!==r);r=others[Math.floor(Math.random()*others.length)]||rules[0];set('rnd-'+fach,r.id)}
+    return r;
+  }
+  // jeden Tag eine feste Regel, für alle Geräte gleich
+  const dayRule=()=>rules[[...day()+fach].reduce((h,c)=>(h*31+c.charCodeAt(0))>>>0,7)%rules.length];
+  // Regeln, die beim Wiederholen nicht saßen
+  const weak=()=>Object.entries(get('wrong-'+fach,{})).sort((a,b)=>b[1]-a[1]).map(([id])=>byId(id)).filter(Boolean);
   const W={
     recent:{name:'Weiterlernen',size:[2,3],draw:el=>{const r=get('recent-'+fach,[]).map(byId).filter(Boolean);r.length?r.forEach(x=>el.append(link(x))):text(el,'Los geht’s','Geöffnete Regeln erscheinen hier.')}},
-    today:{name:'Heute wiederholen',size:[1,2],go:review,draw:el=>get('done','')===day()?text(el,'✓','Für heute erledigt'):text(el,'5','Karten warten')},
-    exam:{name:'Klassenarbeit',size:[2,3],go:()=>examNow()||examSetup(),draw:el=>{const x=examNow();if(!x)return text(el,'Planen','Datum und Themen wählen');
-      const n=Math.round((new Date(x.date)-new Date(day()))/864e5), rest=x.ids.filter(i=>!x.done.includes(i)), pr=E('progress');
-      text(el,n?n+(n>1?' Tage':' Tag'):'Heute',(x.ids.length-rest.length)+' von '+x.ids.length+' Regeln geschafft');pr.max=x.ids.length||1;pr.value=x.ids.length-rest.length;el.append(pr);
-      rest.slice(0,Math.ceil(rest.length/Math.max(1,n))).map(byId).filter(Boolean).forEach(r=>{const row=E('div','x-line');row.append(link(r),btn('✓',()=>{x.done.push(r.id);set('exam-'+fach,x);draw()},'x-done'));el.append(row)});
-      el.append(btn('Neu planen',examSetup,'x-item x-again'))}},
+    today:{name:'Heute wiederholen',size:[1,2],go:review,draw:el=>{get('done','')===day()?text(el,'✓','Für heute erledigt'):text(el,'5','Karten warten');
+      const k=get('streak',{n:0}), alive=k.last===day()||k.last===day(new Date(Date.now()-864e5));
+      el.append(E('p','x-sub',alive?'🔥 '+k.n+(k.n>1?' Tage':' Tag')+' in Folge':'Starte heute deine Lernserie'))}},
+    exam:{name:'Klassenarbeit',size:[2,3],go:()=>exams().length||examSetup(),draw:el=>{const list=exams();if(!list.length)return text(el,'Planen','Datum und Themen wählen');
+      list.forEach(x=>{const rest=x.ids.filter(i=>!x.done.includes(i)), n=daysTo(x), pr=E('progress');
+        const keep=fn=>{const all=exams(), k=all.findIndex(y=>y.date===x.date&&y.id===x.id);fn(all,k);set('exams-'+fach,all);draw()};
+        el.append(E('h3','',x.name||'Arbeit am '+new Date(x.date).toLocaleDateString('de-DE')));text(el,inDays(x),(x.ids.length-rest.length)+' von '+x.ids.length+' Regeln geschafft');pr.max=x.ids.length||1;pr.value=x.ids.length-rest.length;el.append(pr);
+        rest.slice(0,Math.ceil(rest.length/Math.max(1,n))).map(byId).filter(Boolean).forEach(r=>{const row=E('div','x-line');row.append(link(r),btn('✓',()=>keep((all,k)=>all[k].done.push(r.id)),'x-done'));el.append(row)});
+        el.append(btn('Arbeit löschen',()=>keep((all,k)=>all.splice(k,1)),'x-item x-again'))});
+      el.append(btn('+ Weitere Arbeit',examSetup,'x-item x-again'))}},
+    count:{name:'Countdown',size:[1,2],go:()=>exams().length||examSetup(),draw:el=>{const x=exams()[0];x?text(el,inDays(x),x.name||'bis zur Klassenarbeit'):text(el,'–','Keine Arbeit geplant')}},
+    daily:{name:'Regel des Tages',size:[1,2],go:()=>openDetail(dayRule().id),draw:el=>{const r=dayRule();text(el,r.title,String(r.plain||r.excerpt||'').slice(0,200))}},
+    weak:{name:'Fehlerkarten',size:[2,3],draw:el=>{const l=weak();if(!l.length)return text(el,'✓','Keine offenen Fehlerkarten');
+      l.slice(0,8).forEach(r=>{const row=E('div','x-line');row.append(link(r),btn('✓',()=>{const w=get('wrong-'+fach,{});delete w[r.id];set('wrong-'+fach,w);draw()},'x-done'));el.append(row)})}},
+    random:{name:'Zufallsregel',size:[1,2],go:()=>openDetail(randomRule().id),draw:el=>{const r=randomRule();
+      text(el,r.title,String(r.plain||r.excerpt||'').slice(0,200));el.append(btn('Neue Regel',()=>{randomRule(true);draw()},'x-item x-again'))}},
     theme:{name:'Thema',size:[1,2],pick:()=>cats.map(c=>[c,c]),go:c=>open(c),draw:(el,c)=>text(el,c,rules.filter(r=>r.category===c).length+' Regeln')},
     rule:{name:'Regel',size:[1,2],pick:()=>rules.map(r=>[r.id,r.title]),go:id=>openDetail(id),draw:(el,id)=>{const r=byId(id);r&&text(el,r.title,String(r.plain||r.excerpt||'').slice(0,300))}},
     ki:page('KI-Hilfe','ki.html','Frag zu deiner Aufgabe'), kurse:page('Kurse','kurse.html','Üben und testen'), glossar:page('Glossar','glossar.html','Begriffe nachschlagen')
@@ -173,7 +243,7 @@ addEventListener('load',function(){
 });
 
 /* ---------- Tour einmal pro Konto, Feedback alle 4 Wochen ---------- */
-let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>240)return clearInterval(wait);if(!u||$('dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(wait);
+let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>240)return clearInterval(wait);if(!u||(u.email&&!u.emailVerified)||$('dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(wait);
   if(!u.tourDone&&!get('tour-'+u.username,0))return tour();
   const last=get('fb',0);if(!last)set('fb',Date.now());else if($('.x-home')&&Date.now()-last>28*864e5){set('fb',Date.now());report('feedback')}},500);
 
