@@ -5,7 +5,7 @@ const E=(t,c,x)=>{const e=document.createElement(t);if(c)e.className=c;if(x!=nul
 const get=(k,d)=>{try{return JSON.parse(localStorage.getItem('rh-'+k))??d}catch(e){return d}}, set=(k,v)=>{try{localStorage.setItem('rh-'+k,JSON.stringify(v))}catch(e){}};
 const user=()=>RH.user&&RH.user(), day=(d=new Date())=>d.toLocaleDateString('sv-SE'), toast=t=>RH.toast&&RH.toast(t);
 const fach=(window.FACH&&FACH.id)||(()=>{try{return localStorage.getItem('regelheft-fach')||'mathe'}catch(e){return 'mathe'}})();
-const btn=(label,fn,c)=>{const b=E('button','x-btn'+(c?' '+c:''),label);b.type='button';b.onclick=fn;return b};
+const btn=(label,fn,c)=>{const b=E('button',c==='x-rel'?c:'x-btn'+(c?' '+c:''),label);b.type='button';b.onclick=fn;return b};
 function dialog(title){const d=E('dialog','x-dlg');d.append(E('h2','',title));const box=E('div','x-col');d.append(box,btn('Schließen',()=>d.close(),'ghost'));d.onclose=()=>d.remove();document.body.append(d);d.showModal();return{d,box}}
 
 // runder Icon-Knopf mit Text daneben, wie oben in der Leiste
@@ -50,6 +50,15 @@ RH.help=()=>{const {d,box}=dialog('Hilfe');d.classList.add('x-help-dlg');
   box.append(E('h3','','Noch Fragen?'),mi('tour','Tour ansehen',()=>{d.close();$('.x-home')?tour():location.href='index.html?tour=1'}),mi('chat','Problem oder Feedback senden',()=>{d.close();report('feedback')}))};
 
 /* ---------- Regel vorlesen ---------- */
+function spell(t){
+  [['z\\.\\s?B\\.','zum Beispiel'],['d\\.\\s?h\\.','das heißt'],['u\\.\\s?a\\.','unter anderem'],['z\\.\\s?T\\.','zum Teil'],['i\\.\\s?d\\.\\s?R\\.','in der Regel'],['bzw\\.','beziehungsweise'],['usw\\.','und so weiter'],['etc\\.','et cetera'],['ca\\.','circa'],['vgl\\.','vergleiche'],['ggf\\.','gegebenenfalls'],['evtl\\.','eventuell'],['sog\\.','sogenannte'],['inkl\\.','inklusive'],['Nr\\.','Nummer'],['bspw\\.','beispielsweise'],['ggT','größter gemeinsamer Teiler'],['kgV','kleinstes gemeinsames Vielfaches']]
+    .forEach(([a,w])=>t=t.replace(new RegExp('(?<![\\p{L}])'+a+'(?![\\p{L}])','gu'),w));
+  // Endungen an den Artikel anpassen („der größte …“, „den größten …“)
+  t=t.replace(/\b([Dd]er|[Dd]as) (größter gemeinsamer Teiler|kleinstes gemeinsames Vielfaches)/g,(x,art,w)=>art+(w[0]==='g'?' größte gemeinsame Teiler':' kleinste gemeinsame Vielfache'))
+    .replace(/\b([Dd]en|[Dd]em|[Dd]es|[Zz]um|[Bb]eim|[Vv]om) (größter gemeinsamer Teiler|kleinstes gemeinsames Vielfaches)/g,(x,art,w)=>{const des=art.toLowerCase()==='des';return art+(w[0]==='g'?' größten gemeinsamen Teiler'+(des?'s':''):' kleinsten gemeinsamen Vielfachen')});
+  const unit={'km/h':'Kilometer pro Stunde','m/s':'Meter pro Sekunde',mm:'Millimeter',cm:'Zentimeter',dm:'Dezimeter',km:'Kilometer',m:'Meter',mg:'Milligramm',kg:'Kilogramm',g:'Gramm',t:'Tonnen',ml:'Milliliter',l:'Liter',min:'Minuten',h:'Stunden',s:'Sekunden'};
+  return t.replace(/(\d)\s*(km\/h|m\/s|mm|cm|dm|km|mg|kg|ml|min|m|g|t|l|h|s)([²³])?(?![\p{L}])/gu,(x,d,u,p)=>d+' '+(p?(p==='²'?'Quadrat':'Kubik')+unit[u].toLowerCase():unit[u]));
+}
 function spokenFraction(a,b,de){
   a=String(a||'').trim();b=String(b||'').trim();
   if(!de)return a+'/'+b;
@@ -66,7 +75,7 @@ function speak(b){
   [...c.querySelectorAll('.frac')].reverse().forEach(f=>f.replaceWith(' '+spokenFraction(f.querySelector('.num')?.textContent,f.querySelector('.den')?.textContent,de)+' '));
   c.querySelectorAll('p,li,h2,h3,h4,tr,br,div').forEach(n=>n.append('. '));
   const all=($('#overlayTitle').textContent+'. '+c.textContent).replace(/(\d+)\s*\/\s*(\d+)/g,(m,a,b)=>spokenFraction(a,b,de));
-  const parts=all.match(/[^.!?]+[.!?]*/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s));
+  const parts=(de?spell(all):all).match(/[^.!?]+[.!?]*/g).map(s=>s.trim()).filter(s=>/[\p{L}\d]/u.test(s));
   sp.cancel();b.dataset.on=1;face(b,'stop','Stopp');
   parts.forEach((t,i)=>{const u=new SpeechSynthesisUtterance(t);u.lang=document.documentElement.lang||'de';u.rate=get('rate',1);if(i===parts.length-1)u.onend=stop;sp.speak(u)});
   const w=setInterval(()=>{if(!b.isConnected||!b.closest('.overlay.open')){clearInterval(w);stop()}else if(!b.dataset.on)clearInterval(w)},500);
@@ -94,15 +103,28 @@ if(list&&main&&rules.length&&typeof openDetail==='function'){
     const body=$('.overlay.open .overlay-body');if(body){body.querySelectorAll('.x-tools').forEach(n=>n.remove());const row=E('div','x-row x-tools');
       const speed=()=>String(get('rate',1)).replace('.',',')+'×';
       const field=E('div','x-speed');field.hidden=true;
-      const tempo=mi('speed','Tempo '+speed(),()=>{field.hidden=!field.hidden});tempo.dataset.keep=1;
+      const tempo=mi('speed','Vorlesetempo '+speed(),()=>{field.hidden=!field.hidden});tempo.dataset.keep=1;
       [.75,1,1.25,1.5].forEach(v=>{const c=E('button',get('rate',1)===v?'on':'',String(v).replace('.',',')+'×');c.type='button';c.dataset.keep=1;
-        c.onclick=()=>{set('rate',v);[...field.children].forEach(o=>o.classList.toggle('on',o===c));face(tempo,'speed','Tempo '+speed());field.hidden=true;const r=row.querySelector('[data-on]');if(r){r.click();r.click()}};field.append(c)});
+        c.onclick=()=>{set('rate',v);[...field.children].forEach(o=>o.classList.toggle('on',o===c));face(tempo,'speed','Vorlesetempo '+speed());field.hidden=true;const r=row.querySelector('[data-on]');if(r){r.click();r.click()}};field.append(c)});
       const read=mi('play','Vorlesen',()=>speak(read));read.dataset.keep=1;
       row.append(read,tempo,field,mi('flag','Fehler melden',()=>report('error',id)),mi('pdf','Als PDF speichern',()=>savePdf(id)),mi('book','Ganzes Thema als PDF',()=>topicPdf(byId(id).category)),mi('image','Als Bild teilen',()=>$('#shareBtn').click()));
-      ruleMenu(row);
+      ruleMenu(row);wiki(id);
       const same=rules.filter(r=>r.category===byId(id).category), at=same.findIndex(r=>r.id===id), near=[...same.slice(at+1),...same.slice(0,at)].slice(0,4);
       if(near.length){const box=E('div','x-tools x-related');box.append(E('h3','','Verwandte Regeln'));
-        near.forEach(r=>box.append(btn(r.title,()=>{openDetail(r.id);$('#overlayTitle').scrollIntoView({block:'nearest'})},'x-item')));body.querySelector('.x-related')?.remove();body.append(box)}}};
+        near.forEach(r=>box.append(btn(r.title,()=>{openDetail(r.id);$('#overlayTitle').scrollIntoView({block:'nearest'})},'x-rel')));body.querySelector('.x-related')?.remove();body.append(box)}}};
+  function wiki(id){
+    const root=$('#overlayText');if((document.documentElement.lang||'de')!=='de'||root.querySelector('.x-wiki'))return;
+    const terms=[];rules.forEach(r=>{if(r.id===id)return;const t=r.title.replace(/\s*\(.*?\)/g,'').trim(), two=t.match(/^(\p{L}{6,}) und (\p{L}{6,})$/u);
+      [t,...(two?two.slice(1):[])].forEach(w=>{if(w.length>4)terms.push([w,r.id])})});
+    terms.sort((a,b)=>b[0].length-a[0].length);
+    const used=new Set();
+    terms.forEach(([w,target])=>{if(used.has(target)||used.size>=12)return;
+      const re=new RegExp('(?<![\\p{L}])'+w.replace(/[.*+?^${}()|[\]\\]/g,'\\$&')+'(?:es|en|e|n|s)?(?![\\p{L}])','iu');
+      const walk=document.createTreeWalker(root,NodeFilter.SHOW_TEXT);
+      for(let n;(n=walk.nextNode());){if(n.parentElement.closest('a,button,h1,h2,h3,h4,svg,.katex,.frac'))continue;const m=re.exec(n.nodeValue);if(!m)continue;
+        const hit=n.splitText(m.index);hit.splitText(m[0].length);const a=E('a','x-wiki',m[0]);a.href='#';
+        a.onclick=e=>{e.preventDefault();openDetail(target);$('#overlayTitle').scrollIntoView({block:'nearest'})};hit.replaceWith(a);used.add(target);break}});
+  }
   function ruleMenu(row){
     $('#x-menu')?.remove();$('#x-more')?.remove();
     const head=$('.overlay-head .head-actions'), more=E('button','icon-btn'), menu=E('div','x-menu');
