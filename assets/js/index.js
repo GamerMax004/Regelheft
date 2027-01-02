@@ -736,3 +736,13 @@ if(typeof RH !== 'undefined' && RH.ready){
     }catch(e){ console.warn('Community-Einträge konnten nicht geladen werden:', e); }
   });
 }
+
+/* Platzhalter der Suche: „Suchen“, wenn der lange Text abgeschnitten wäre */
+(function(){
+  const i = document.querySelector('input[aria-controls="list"]'); if(!i) return;
+  const full = i.placeholder, c = document.createElement('canvas').getContext('2d');
+  const fit = () => { const s = getComputedStyle(i); c.font = s.fontWeight + ' ' + s.fontSize + ' ' + s.fontFamily;
+    const room = i.clientWidth - parseFloat(s.paddingLeft) - parseFloat(s.paddingRight);
+    const next = c.measureText(full).width > room ? 'Suchen' : full; if(i.placeholder !== next) i.placeholder = next; };
+  new ResizeObserver(fit).observe(i); document.fonts && document.fonts.ready.then(fit);
+})();

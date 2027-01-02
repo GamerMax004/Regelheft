@@ -26,6 +26,7 @@ function report(kind,rule){
     try{await RH.api('/api/feedback',{body:{kind,rule:rule||'',rating,text:t.value}});d.close();toast('Danke, ist angekommen.')}catch(e){toast(e.message||'Das hat nicht geklappt.')}}));
 }
 function tour(){
+  if($('.x-spot'))return;
   const steps=[
     [null,'Willkommen im Regelheft! Diese kurze Führung zeigt dir alles. Du kannst sie jederzeit überspringen.'],
     ['.brand','Hier wechselst du das Fach: Mathe, Physik, Chemie oder Biologie.'],
@@ -34,20 +35,49 @@ function tour(){
     ['#filterBtn','Mit dem Filter zeigst du nur bestimmte Themen.'],
     ['.shell-gear','Hier stellst du Hell/Dunkel und den Heft-Look ein.'],
     ['.shell-more','Im Menü findest du KI-Hilfe, Kurse, Glossar, dein Konto und die Hilfe.'],
-    ['.rule-card','Tippe auf eine Regel, um sie zu öffnen. Unten in der Regel kannst du den Link teilen oder einen Fehler melden. Der Stern merkt sie vor.'],
+    ['.rule-card','Tippe auf eine Regel, um sie zu öffnen. Wir schauen uns gleich eine an.'],
+    ['#overlayTitle','So sieht eine geöffnete Regel aus. Unterstrichene Begriffe führen zu weiteren Regeln.','rule'],
+    ['#x-more','Hinter diesem Knopf findest du Vorlesen, PDF, Fehler melden und mehr.','rule'],
+    ['#x-menu','Das ist das Menü der Regel.','menu'],
     [null,'Widgets: Wähle im Menü „Startseite bearbeiten“ und tippe auf „+ Widget“. Es gibt Weiterlernen, Heute wiederholen, Klassenarbeit, Themen, einzelne Regeln und mehr.'],
     [null,'Im Bearbeiten-Modus ziehst du Widgets an ihren Platz. Zieh an der Ecke unten rechts, um die Größe zu ändern, − entfernt sie.'],
     [null,'Dort kannst du auch alles andere verschieben: die Suchleiste an jede Stelle, die obere Leiste nach unten und die Knöpfe zwischen den beiden Leisten.'],
     [null,'Fertig! Die Führung findest du jederzeit unter Menü → Hilfe.']
-  ].filter(s=>!s[0]||($(s[0])&&$(s[0]).offsetParent!==null||s[0]==='#searchbar .searchwrap'));
-  let i=0,cur;const card=E('dialog','x-dlg x-tour');document.body.append(card);card.onclose=()=>{cur&&cur.classList.remove('x-mark');card.remove();const u=user();if(u){set('tour-'+u.username,1);RH.api('/api/tour',{body:{}}).catch(()=>{})}};
-  const show=()=>{cur&&cur.classList.remove('x-mark');if(i>=steps.length)return card.close();cur=steps[i][0]&&$(steps[i][0]);if(cur){cur.classList.add('x-mark');cur.scrollIntoView({block:'nearest'})}
-    const row=E('div','x-row');row.append(btn('Überspringen',()=>card.close(),'ghost'),btn(i<steps.length-1?'Weiter':'Fertig',()=>{i++;show()}));card.replaceChildren(E('p','',(i+1)+'/'+steps.length+' · '+steps[i][1]),row)};
-  if(steps.length){card.showModal();show()}
+  ].filter(x=>!x[0]||x[2]||x[0]==='#searchbar .searchwrap'||$(x[0])?.getClientRects().length);
+  let i=0,opened=false,timer;
+  const block=E('div','x-block'), spot=E('div','x-spot'), card=E('div','x-tourcard');card.setAttribute('role','dialog');card.setAttribute('aria-modal','true');
+  document.body.append(block,spot,card);
+  const closeRule=()=>{if(opened){opened=false;closeDetail()}};
+  const end=()=>{clearTimeout(timer);removeEventListener('resize',place);[block,spot,card].forEach(n=>n.remove());closeRule();const u=user();if(u){set('tour-'+u.username,1);RH.api('/api/tour',{body:{}}).catch(()=>{})}};
+  function place(){
+    const t=steps[i][0]&&$(steps[i][0]), h=card.offsetHeight, vh=innerHeight;
+    card.style.visibility='visible';
+    if(!t||!t.getClientRects().length){spot.style.cssText='left:50%;top:50%;width:0;height:0;border:0';card.style.top=Math.max(12,(vh-h)/2)+'px';return}
+    let r=t.getBoundingClientRect();
+    const top=Math.max(6,r.top-6), below=r.top+r.height/2<vh/2;
+    // zu große Ziele werden gekürzt, damit die Karte sie nie verdeckt
+    const height=Math.max(36,Math.min(r.bottom+6,vh-6,below?vh-h-28:vh)-top);
+    spot.style.cssText='left:'+Math.max(4,r.left-6)+'px;top:'+top+'px;width:'+Math.min(r.width+12,innerWidth-8)+'px;height:'+height+'px';
+    const under=top+height+12, over=top-h-12;
+    card.style.top=(under+h<=vh-8?under:Math.max(8,over))+'px';
+  }
+  function show(){
+    if(i>=steps.length)return end();
+    const [sel,txt,mode]=steps[i];card.style.visibility='hidden';
+    let wait=60;
+    if(mode){if(!opened){const r=$('.rule-card')&&rules[0];if(r){openDetail(r.id);opened=true;wait=600}}}
+    else if(opened){closeRule();wait=600}
+    card.style.background=getComputedStyle(document.body).backgroundColor;
+    card.replaceChildren(E('p','',txt),E('p','x-sub',(i+1)+' / '+steps.length));
+    const row=E('div','x-row');if(i)row.append(btn('Zurück',()=>{i--;show()},'ghost'));row.append(btn('Überspringen',end,'ghost'),btn(i===steps.length-1?'Fertig':'Weiter',()=>{i++;show()}));card.append(row);
+    clearTimeout(timer);timer=setTimeout(()=>{const m=$('#x-menu');if(m&&m.hidden===(mode==='menu'))$('#x-more').click();
+      setTimeout(()=>{if(!card.isConnected)return;const t=sel&&$(sel);if(t&&mode!=='menu')t.scrollIntoView({block:'center'});requestAnimationFrame(place)},30)},wait);
+  }
+  addEventListener('resize',place);show();
 }
 RH.help=()=>{const {d,box}=dialog('Hilfe');d.classList.add('x-help-dlg');
-  [['search','Wie finde ich eine Regel?','Nutze die Suche oder lege dir Widgets für Themen auf die Startseite.'],['home','Wie ändere ich die Startseite?','Halte lange auf eine freie Stelle oder wähle im Menü „Startseite bearbeiten“.'],['cal','Wie bereite ich eine Arbeit vor?','Lege bei „Klassenarbeit“ Datum und Themen fest.']].forEach(([n,q,a])=>{const x=E('details','x-faq'),h=E('summary','x-mi');face(h,n,q);x.append(h,E('p','',a));box.append(x)});
-  box.append(E('h3','','Noch Fragen?'),mi('tour','Tour ansehen',()=>{d.close();$('.x-home')?tour():location.href='index.html?tour=1'}),mi('chat','Problem oder Feedback senden',()=>{d.close();report('feedback')}))};
+  [['Wie finde ich eine Regel?','Nutze die Suche oder lege dir Widgets für Themen auf die Startseite.'],['Wie ändere ich die Startseite?','Halte lange auf eine freie Stelle oder wähle im Menü „Startseite bearbeiten“.'],['Wie bereite ich eine Arbeit vor?','Lege bei „Klassenarbeit“ Datum und Themen fest.']].forEach(([q,a])=>{const x=E('details','x-faq'),h=E('summary','',q);x.append(h,E('p','',a));box.append(x)});
+  box.append(E('h3','','Noch Fragen?'),btn('Tour ansehen',()=>{d.close();$('.x-home')?tour():location.href='index.html?tour=1'},'ghost'),btn('Problem oder Feedback senden',()=>{d.close();report('feedback')},'ghost'))};
 
 /* ---------- Regel vorlesen ---------- */
 function spell(t){
@@ -82,7 +112,7 @@ function speak(b){
 }
 
 /* ---------- Antworten aus dem Postfach ---------- */
-let rtries=0;const rwait=setInterval(async()=>{if(++rtries>240)return clearInterval(rwait);if(!user()||$('dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(rwait);
+let rtries=0;const rwait=setInterval(async()=>{if(++rtries>240)return clearInterval(rwait);if(!user()||$('.x-spot, dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(rwait);
   try{const {items}=await RH.api('/api/feedback/replies');if(!items.length)return;const {box}=dialog('Antwort vom Team');
     items.forEach(f=>{if(f.text)box.append(E('p','x-sub','Deine Nachricht: '+f.text));box.append(E('p','',f.reply))});
     await RH.api('/api/feedback/seen',{body:{ids:items.map(f=>f.id)}})}catch(e){}},700);
@@ -299,7 +329,7 @@ addEventListener('load',function(){
 });
 
 /* ---------- Tour einmal pro Konto, Feedback alle 4 Wochen ---------- */
-let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>240)return clearInterval(wait);if(!u||(u.email&&!u.emailVerified)||$('dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(wait);
+let tries=0;const wait=setInterval(()=>{const u=user();if(++tries>240)return clearInterval(wait);if(!u||(u.email&&!u.emailVerified)||$('.x-spot, dialog[open], .overlay.open, .news-overlay.open'))return;clearInterval(wait);
   if(!u.tourDone&&!get('tour-'+u.username,0))return tour();
   const last=get('fb',0);if(!last)set('fb',Date.now());else if($('.x-home')&&Date.now()-last>28*864e5){set('fb',Date.now());report('feedback')}},500);
 
