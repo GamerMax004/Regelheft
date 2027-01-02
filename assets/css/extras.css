@@ -96,3 +96,11 @@ a.x-wiki{ color:var(--accent,#0a66ff); text-decoration:underline; text-underline
 .x-rel::after{ content:"›"; font-size:20px; opacity:.45; }
 .x-related h3+.x-rel{ border-top:0; }
 @media print{ #x-print a.x-wiki{ text-decoration:none; } }
+.x-help-dlg summary{ display:flex; gap:14px; align-items:baseline; padding:6px 0; font-weight:600; cursor:pointer; }
+.x-help-dlg summary::before{ content:"+"; flex:none; width:16px; font-size:22px; line-height:1; text-align:center; }
+.x-help-dlg details[open]>summary::before{ content:"−"; }
+.x-help-dlg .x-faq p{ margin:4px 0 0 30px; }
+.x-block{ position:fixed; inset:0; z-index:10000; }
+.x-spot{ position:fixed; z-index:10001; pointer-events:none; border-radius:16px; border:2px solid #fff; box-shadow:0 0 0 200vmax rgb(0 0 0/.65), 0 0 24px 4px rgb(255 255 255/.7); transition:all .25s; }
+.x-tourcard{ position:fixed; z-index:10002; left:12px; right:12px; margin:0 auto; max-width:420px; padding:14px 16px; border-radius:20px; box-shadow:0 12px 40px rgb(0 0 0/.35); }
+.x-tourcard p{ margin:0 0 6px; }
